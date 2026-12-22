@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="96" height="96">
+  <title>Crew Native</title>
+  <rect x="1" y="1" width="118" height="118" rx="28" fill="#122039"/>
+  <g stroke="#122039" stroke-width="3.5" stroke-linejoin="round">
+    <path fill="#80e0d2" d="M44 14 60 23 60 41 44 50 28 41 28 23Z"/>
+    <path fill="#52cecf" d="M76 14 92 23 92 41 76 50 60 41 60 23Z"/>
+    <path fill="#4db8ed" d="M92 41 108 50 108 68 92 77 76 68 76 50Z"/>
+    <path fill="#719df7" d="M76 68 92 77 92 95 76 104 60 95 60 77Z"/>
+    <path fill="#9b96f8" d="M44 68 60 77 60 95 44 104 28 95 28 77Z"/>
+    <path fill="#c1abff" d="M28 41 44 50 44 68 28 77 12 68 12 50Z"/>
+    <path fill="#ffdb8f" d="M60 41 76 50 76 68 60 77 44 68 44 50Z"/>
+  </g>
+</svg>

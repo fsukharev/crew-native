@@ -1,0 +1,682 @@
+[
+  {
+    "name": "triage-wizard",
+    "id": "WIZ-00",
+    "curator": "cto",
+    "roles": [
+      "cto",
+      "architect",
+      "security",
+      "developer",
+      "qa",
+      "devops",
+      "analyst"
+    ],
+    "path": "engineering/triage-wizard/SKILL.md",
+    "inputs": [
+      "цель и ограничения",
+      "доступные карточки с разрешениями"
+    ],
+    "outputs": [
+      "минимальный маршрут и его стоимость",
+      "исключения и условия пересмотра"
+    ],
+    "sha256": "da3e70e6ab9f03fc8240e16a28d8f0755f442a135e031ecebb1e6efd066c6e29",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "assignment-analysis",
+    "id": "CORE-01",
+    "curator": "cto",
+    "roles": [
+      "cto",
+      "architect",
+      "qa",
+      "analyst"
+    ],
+    "path": "engineering/assignment-analysis/SKILL.md",
+    "inputs": [
+      "исходное задание и границы полномочий"
+    ],
+    "outputs": [
+      "критерии и основания",
+      "риски и открытые решения"
+    ],
+    "sha256": "fdc09206fed93fe2005df43ce665abe1719d56635e6023fe37f77f455e23ebff",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "repository-discovery",
+    "id": "CORE-02",
+    "curator": "developer",
+    "roles": [
+      "developer",
+      "architect",
+      "security",
+      "devops"
+    ],
+    "path": "engineering/repository-discovery/SKILL.md",
+    "inputs": [
+      "сценарий",
+      "срез репозитория"
+    ],
+    "outputs": [
+      "карта модулей",
+      "очередь чтения и границы обзора"
+    ],
+    "sha256": "bcb844eff848ad11de48333d21155fad2a0c3d4c084a838183eeb205ad4d6469",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "environment-execution",
+    "id": "CORE-03",
+    "curator": "devops",
+    "roles": [
+      "devops",
+      "security",
+      "developer",
+      "qa"
+    ],
+    "path": "engineering/environment-execution/SKILL.md",
+    "inputs": [
+      "сценарий запуска",
+      "известные разрешения и конфигурация"
+    ],
+    "outputs": [
+      "EXEC_MODE",
+      "риски среды и ограничения свидетельств"
+    ],
+    "sha256": "6ffdbf21312b91aeff727a1accccd64ea07987a7e0f7810b5f54b9a8c4062ff1",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "architecture-analysis",
+    "id": "CORE-04",
+    "curator": "architect",
+    "roles": [
+      "architect",
+      "developer",
+      "security",
+      "analyst"
+    ],
+    "path": "engineering/architecture-analysis/SKILL.md",
+    "inputs": [
+      "сценарий и версия",
+      "точка входа и исходные фрагменты"
+    ],
+    "outputs": [
+      "путь данных",
+      "границы и пробелы трассировки"
+    ],
+    "sha256": "64f1d45f649f816b60ffc287afe8e16f27f6e29f1402b086c83977a4f7e4b666",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "algorithm-deep-dive",
+    "id": "CORE-05",
+    "curator": "developer",
+    "roles": [
+      "developer",
+      "architect",
+      "qa"
+    ],
+    "path": "engineering/algorithm-deep-dive/SKILL.md",
+    "inputs": [
+      "код известной версии",
+      "точка входа и вопрос"
+    ],
+    "outputs": [
+      "шаги и инвариант",
+      "сложность с допущениями"
+    ],
+    "sha256": "e1e7dbb2fb3bc7a559b8a776bb97e0dab633d64dd2b3acbf8c5a2c3ef3099ac1",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "correctness-testing",
+    "id": "CORE-06",
+    "curator": "qa",
+    "roles": [
+      "qa",
+      "developer",
+      "security"
+    ],
+    "path": "engineering/correctness-testing/SKILL.md",
+    "inputs": [
+      "контракт",
+      "версия кода и доступные проверки"
+    ],
+    "outputs": [
+      "граничные сценарии",
+      "дефекты и пределы доказательств"
+    ],
+    "sha256": "1180f2252cf599c8e68c0d71bff25f50d9e719693d44a8d722859991e21df6cc",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "performance-analysis",
+    "id": "CORE-07",
+    "curator": "developer",
+    "roles": [
+      "developer",
+      "devops",
+      "qa"
+    ],
+    "path": "engineering/performance-analysis/SKILL.md",
+    "inputs": [
+      "целевая метрика",
+      "сценарий и версия кода"
+    ],
+    "outputs": [
+      "оценка затрат",
+      "пригодность измерений и план проверки"
+    ],
+    "sha256": "c41517ebe7cf17b1e3a388f0c50a736c8a2e576a1e0e1ff2c87b37c0fe34b5df",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "extensibility-analysis",
+    "id": "CORE-08",
+    "curator": "architect",
+    "roles": [
+      "architect",
+      "developer",
+      "cto",
+      "analyst"
+    ],
+    "path": "engineering/extensibility-analysis/SKILL.md",
+    "inputs": [
+      "цель изменения",
+      "текущий контракт и реализация"
+    ],
+    "outputs": [
+      "варианты и совместимость",
+      "миграция и откат"
+    ],
+    "sha256": "f74f15444e703645c6e25d4ca096c78c07d9152e6d91f9f52a05e056c4262bfb",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "cold-review",
+    "id": "GATE-09",
+    "curator": "qa",
+    "roles": [
+      "qa",
+      "security",
+      "architect",
+      "developer",
+      "devops",
+      "analyst"
+    ],
+    "path": "engineering/cold-review/SKILL.md",
+    "inputs": [
+      "нейтральное задание и версия",
+      "первичные материалы",
+      "утверждения только после первого прохода"
+    ],
+    "outputs": [
+      "независимые наблюдения",
+      "вердикты и ограничения"
+    ],
+    "sha256": "5b8013ed0ed70f09cba75e4364cdb5c0c089156435b66634f787f8fd2ff51f6d",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "research-synthesis",
+    "id": "GATE-10",
+    "curator": "cto",
+    "roles": [
+      "cto",
+      "architect",
+      "qa",
+      "analyst"
+    ],
+    "path": "engineering/research-synthesis/SKILL.md",
+    "inputs": [
+      "критерии и выводы с источниками",
+      "результаты обязательного ревью при наличии"
+    ],
+    "outputs": [
+      "итог по критериям",
+      "открытые вопросы и план презентации по запросу"
+    ],
+    "sha256": "30fbe7d07d1c6e924047cec7f793d7b40677bddec02cda4eb1b0e81e37aebba1",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "technical-tutor",
+    "id": "GATE-11",
+    "curator": "developer",
+    "roles": [
+      "developer",
+      "cto",
+      "architect",
+      "security",
+      "qa",
+      "devops",
+      "analyst"
+    ],
+    "path": "engineering/technical-tutor/SKILL.md",
+    "inputs": [
+      "цель обучения",
+      "проверенный сценарий с основаниями"
+    ],
+    "outputs": [
+      "объяснение",
+      "упражнения и критерии понимания"
+    ],
+    "sha256": "b8749951d9db5b523b645d1d5ee6e2a9e1ac0051b270e9e400d8d6acf2d38e3f",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "mock-interviewer",
+    "id": "GATE-12",
+    "curator": "cto",
+    "roles": [
+      "cto",
+      "architect",
+      "security",
+      "developer",
+      "qa",
+      "devops",
+      "analyst"
+    ],
+    "path": "engineering/mock-interviewer/SKILL.md",
+    "inputs": [
+      "предмет защиты",
+      "тезисы и их основания"
+    ],
+    "outputs": [
+      "вопросы защиты",
+      "оценка ответов и темы повторения"
+    ],
+    "sha256": "b415252cd6dd0c5a2c2eb4bd50968d95bd9dbd21eaf5aee2e149bde2c08c3605",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "bsa-domain-discovery",
+    "id": "BSA-01",
+    "curator": "analyst",
+    "roles": [
+      "analyst",
+      "developer",
+      "architect"
+    ],
+    "path": "analysis/bsa-domain-discovery/SKILL.md",
+    "inputs": [
+      "границы сценария",
+      "доступные материалы о системе и их версия"
+    ],
+    "outputs": [
+      "глоссарий",
+      "карта участников и сценариев",
+      "гипотезы и источники"
+    ],
+    "sha256": "f739d21021e16b0b1527a43011b67a2594c6f451f07019d339ee31886ebc19ce",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "bsa-rules-states",
+    "id": "BSA-02",
+    "curator": "analyst",
+    "roles": [
+      "analyst",
+      "developer",
+      "qa"
+    ],
+    "path": "analysis/bsa-rules-states/SKILL.md",
+    "inputs": [
+      "исследуемая сущность",
+      "код или схема правил на указанной версии"
+    ],
+    "outputs": [
+      "таблица переходов",
+      "инварианты и расчёты",
+      "примеры для проверки"
+    ],
+    "sha256": "aada67308b21b3cdb7244dd0f4f76f47f9a8b29c1e94bebf7c7a07fa4b3d41a6",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "bsa-contracts-flows",
+    "id": "BSA-03",
+    "curator": "analyst",
+    "roles": [
+      "analyst",
+      "architect",
+      "developer",
+      "qa"
+    ],
+    "path": "analysis/bsa-contracts-flows/SKILL.md",
+    "inputs": [
+      "граница системы",
+      "реализация и доступные спецификации с версиями"
+    ],
+    "outputs": [
+      "поток взаимодействий",
+      "расхождения",
+      "неизвестные гарантии"
+    ],
+    "sha256": "7f988a551b1959430e30f67f74a3800d2a7fd41f3354bff7b907565ed2016732",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "bsa-review-report",
+    "id": "BSA-04",
+    "curator": "analyst",
+    "roles": [
+      "analyst",
+      "cto",
+      "architect",
+      "qa"
+    ],
+    "path": "analysis/bsa-review-report/SKILL.md",
+    "inputs": [
+      "вопрос",
+      "имеющиеся материалы о домене или правилах или контрактах",
+      "основания и охват"
+    ],
+    "outputs": [
+      "обзор поведения",
+      "приоритетные находки",
+      "открытые решения"
+    ],
+    "sha256": "b40e8c5a1de3b66582ae19cf3a1766dfd79a61652112b3aa9ca849fb640a6096",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "bsa-gap-analysis",
+    "id": "BSA-05",
+    "curator": "analyst",
+    "roles": [
+      "analyst",
+      "cto",
+      "architect",
+      "qa",
+      "developer"
+    ],
+    "path": "analysis/bsa-gap-analysis/SKILL.md",
+    "inputs": [
+      "основания AS-IS",
+      "цели TO-BE",
+      "область и период сравнения"
+    ],
+    "outputs": [
+      "расхождения и пробелы",
+      "последствия",
+      "решения и примеры приёмки"
+    ],
+    "sha256": "ba9a462c715c1acd4b2f6b766be6ec1213ffedaa3c03f519bf46e83044cbbdac",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "pruning-fidelity",
+    "id": "SRCH-01",
+    "curator": "developer",
+    "roles": [
+      "developer",
+      "qa",
+      "architect"
+    ],
+    "path": "search/pruning-fidelity/SKILL.md",
+    "inputs": [
+      "описание метода отсечения",
+      "код построения границ и обхода",
+      "правило сравнения документов"
+    ],
+    "outputs": [
+      "таблица соответствия метода и кода",
+      "список приближений",
+      "вывод о точности или контрпример"
+    ],
+    "sha256": "61d55df1af07c5886e2946284be10491f2ceb77ab12fe8837eeab53c6fe86bf8",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "retrieval-comparison",
+    "id": "SRCH-02",
+    "curator": "qa",
+    "roles": [
+      "qa",
+      "developer",
+      "devops"
+    ],
+    "path": "search/retrieval-comparison/SKILL.md",
+    "inputs": [
+      "выгрузки точного эталона и кандидата",
+      "паспорта прогонов"
+    ],
+    "outputs": [
+      "вывод о сопоставимости",
+      "таблица полноты и скорости и памяти",
+      "первое расхождение"
+    ],
+    "sha256": "5fb573aae14f2e781510e1b75f22f4a2cc30c25c2e92ec834264f459986d7f84",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "cpu-experiment",
+    "id": "SRCH-03",
+    "curator": "developer",
+    "roles": [
+      "developer",
+      "devops",
+      "qa"
+    ],
+    "path": "search/cpu-experiment/SKILL.md",
+    "inputs": [
+      "код известной версии",
+      "базовые замеры и профиль",
+      "результат проверки корректности"
+    ],
+    "outputs": [
+      "карточка эксперимента",
+      "решение принять или откатить или не доказано"
+    ],
+    "sha256": "4c8c4efa76fd1f36a7eccc61e53771725335fbe2084632e578abb28ca4628e27",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "behaviour-specification",
+    "id": "SDD-01",
+    "curator": "analyst",
+    "roles": [
+      "analyst",
+      "architect",
+      "cto",
+      "developer",
+      "qa"
+    ],
+    "path": "sdd-methods/behaviour-specification/SKILL.md",
+    "inputs": [
+      "цель и границы",
+      "основания с редакцией",
+      "прежние сценарии при изменении"
+    ],
+    "outputs": [
+      "проект редакции поведения",
+      "критерии и примеры",
+      "затронутые работы и спорные решения"
+    ],
+    "sha256": "d5e7cab2bedba64633e783e4433a3c51fb4a8e499c21d07b10041fa2c691f345",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "technical-design",
+    "id": "SDD-02",
+    "curator": "architect",
+    "roles": [
+      "architect",
+      "cto",
+      "developer",
+      "qa",
+      "security",
+      "devops"
+    ],
+    "path": "sdd-methods/technical-design/SKILL.md",
+    "inputs": [
+      "требования и критерии с версиями",
+      "границы системы и потребители",
+      "ограничения"
+    ],
+    "outputs": [
+      "карта критериев и контрактов",
+      "решения и проверки",
+      "условия перехода и возврата"
+    ],
+    "sha256": "5923a32efafe39f2bf9112d2cf3dc24bfcf8d19b7f549892100698b64bf8d943",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "task-decomposition",
+    "id": "SDD-03",
+    "curator": "cto",
+    "roles": [
+      "cto",
+      "architect",
+      "developer",
+      "qa",
+      "devops"
+    ],
+    "path": "sdd-methods/task-decomposition/SKILL.md",
+    "inputs": [
+      "цель и критерии с версиями",
+      "контракты и ограничения",
+      "прежний план и свидетельства при пересмотре"
+    ],
+    "outputs": [
+      "порядок проверяемых задач",
+      "допустимые параллельные ветви",
+      "изменения и блокировки"
+    ],
+    "sha256": "9f1bc6c4fdc92663a4102fc89ce2f0c8fda9688ac6efb6dbe08b4360fa86db25",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "change-implementation",
+    "id": "SDD-04",
+    "curator": "developer",
+    "roles": [
+      "developer",
+      "architect",
+      "qa"
+    ],
+    "path": "sdd-methods/change-implementation/SKILL.md",
+    "inputs": [
+      "задача и критерии",
+      "версия проекта и фрагменты кода",
+      "наблюдения и условия отказа для дефекта"
+    ],
+    "outputs": [
+      "проект правки",
+      "различающая проверка гипотез о причине",
+      "привязка свидетельств к ревизии"
+    ],
+    "sha256": "53b0500555d97dac0b739c0cdc696bd70447469e7b5761f0573ca604d1c25c82",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "acceptance-verification",
+    "id": "SDD-05",
+    "curator": "qa",
+    "roles": [
+      "qa",
+      "cto",
+      "analyst",
+      "developer",
+      "security",
+      "devops"
+    ],
+    "path": "sdd-methods/acceptance-verification/SKILL.md",
+    "inputs": [
+      "критерии и решения",
+      "ревизии и состав изменения",
+      "свидетельства проверок и заключения"
+    ],
+    "outputs": [
+      "вывод и основание по каждому критерию",
+      "расхождения и пробелы",
+      "границы приёмки"
+    ],
+    "sha256": "ca87975e1f8a0e5f3a857b885130af058f0ebc74a9464a9396aa32a3238d8da4",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "protection-coverage",
+    "id": "SDD-06",
+    "curator": "security",
+    "roles": [
+      "security",
+      "architect",
+      "developer",
+      "qa",
+      "devops"
+    ],
+    "path": "sdd-methods/protection-coverage/SKILL.md",
+    "inputs": [
+      "требования и границы",
+      "версии и фрагменты путей",
+      "перечень угроз и решения по рискам"
+    ],
+    "outputs": [
+      "покрытие угроз с основаниями",
+      "открытые риски и недостающие проверки"
+    ],
+    "sha256": "6065718c3bfa110945430e4591e41b91c41f1af00d49df2a650f2539958aef25",
+    "mode": "read_only",
+    "status": "pending_review"
+  },
+  {
+    "name": "release-readiness",
+    "id": "SDD-07",
+    "curator": "devops",
+    "roles": [
+      "devops",
+      "cto",
+      "qa",
+      "developer",
+      "security"
+    ],
+    "path": "sdd-methods/release-readiness/SKILL.md",
+    "inputs": [
+      "среда и версии",
+      "требования и приёмка",
+      "состояние конвейера и наблюдения",
+      "план выката и возврата"
+    ],
+    "outputs": [
+      "последняя подтверждённая стадия",
+      "условия перехода",
+      "ограничения и действия для восстановления"
+    ],
+    "sha256": "67442adb3caba70639bd86a9a40d0c4ffbee5ce6353291f4d62be8edf2ef470a",
+    "mode": "read_only",
+    "status": "pending_review"
+  }
+]

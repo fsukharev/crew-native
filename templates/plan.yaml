@@ -1,0 +1,38 @@
+# Скопировать в tasks/<task_id>/plan.yaml внутри разрешённого каталога проекта.
+# null означает «не определено». Это не согласие и не нулевой бюджет.
+project_id: null
+task_id: null
+version: 1
+due_at: null           # срок задачи, время с часовым поясом
+goal: null
+criteria: []
+management: null       # centralized | decentralized | hybrid
+participation: null    # A | B | C
+involved: null         # true | false
+format: null           # Lite | Full
+lead: null
+lead_basis: null
+dependency_owner: null
+acceptor: null
+plan_decision: null
+access: []             # разрешённые участники, пути и операции
+budget:
+  planned: []          # id, цель, число запусков, аватар, среда, модель, effort
+  reserves: []         # те же поля и условие применения
+  extra_used: false
+work:
+  - id: null
+    authors: []
+    result: null
+    depends_on: []
+    skills: null       # оценка потребности и обоснование
+    review_required: null
+    review_reason: null
+    reviewer: null     # независим от всех авторов
+    due_at: null
+    status: PLANNED
+    blockers: []
+    history: []        # at, actor, from, to, reason
+questions: []          # id, version, step, route, state, holder, next_recipient, attempt, check_at, path, history
+runs: []               # ссылки на журнал по reservation_id, run_id
+acceptance: []         # результат, версия, критерии, доказательства, замечания, кто, когда, решение
