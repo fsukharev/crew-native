@@ -1,4 +1,4 @@
-"""Учёт метаданных Crew в usage/<аватар>/YYYY-MM.jsonl."""
+"""Track Crew usage metadata in usage/<avatar>/YYYY-MM.jsonl."""
 import argparse
 from collections import defaultdict
 from contextlib import contextmanager
@@ -21,41 +21,41 @@ OPTIONAL = ('parent_task_id', 'run_id', 'reservation_id', 'question_id', 'parent
 
 def instant(value):
     if not isinstance(value, str):
-        raise ValueError('нужна дата со временем и часовым поясом')
+        raise ValueError('expected a timestamp with a time zone')
     value = datetime.fromisoformat(value.replace('Z', '+00:00'))
     if value.utcoffset() is None:
-        raise ValueError('требуется часовой пояс')
+        raise ValueError('time zone required')
     return value
 
 
 def normalize(raw):
     if not isinstance(raw, dict):
-        raise ValueError('нужен JSON-объект')
+        raise ValueError('expected a JSON object')
     required = {*IDENTITY, 'started_at', 'measurement'}
     allowed = required | set(OPTIONAL + TOKEN_FIELDS) | {'finished_at', 'skills', 'attempt'}
     if required - raw.keys() or raw.keys() - allowed:
-        raise ValueError('неполный набор обязательных полей или неизвестный ключ')
+        raise ValueError('missing required field or unknown key')
     row = {**dict.fromkeys(OPTIONAL + TOKEN_FIELDS), 'attempt': None, 'skills': [],
            'finished_at': None, **raw}
     if any(not isinstance(row[k], str) or not row[k].strip() for k in IDENTITY):
-        raise ValueError('пустой идентификатор или вид работы')
+        raise ValueError('empty identifier or activity')
     if row['avatar'] not in AVATARS or row['activity'] not in ACTIVITIES:
-        raise ValueError('неизвестный участник или вид работы')
+        raise ValueError('unknown avatar or activity')
     if any(row[k] is not None and (not isinstance(row[k], str) or not row[k].strip()) for k in OPTIONAL):
-        raise ValueError('ссылка или параметр требует строки либо null')
+        raise ValueError('reference or parameter must be a nonempty string or null')
     if not isinstance(row['skills'], list) or any(not isinstance(v, str) or not v.strip() for v in row['skills']):
-        raise ValueError('skills требует списка идентификаторов')
+        raise ValueError('skills must be a list of IDs')
     if row['attempt'] is not None and (type(row['attempt']) is not int or row['attempt'] < 1):
-        raise ValueError('номер попытки должен быть положительным целым')
+        raise ValueError('attempt number must be a positive integer')
     start = instant(row['started_at'])
     if row['finished_at'] is not None and instant(row['finished_at']) < start:
-        raise ValueError('окончание раньше начала')
+        raise ValueError('finish time precedes start time')
     counts = [row[k] for k in TOKEN_FIELDS if row[k] is not None]
     if any(type(v) is not int or v < 0 for v in counts):
-        raise ValueError('расход требует неотрицательного целого либо null')
+        raise ValueError('token count must be a nonnegative integer or null')
     measurement = row['measurement']
     if measurement not in ('unavailable', 'exact', 'estimated') or (measurement == 'unavailable') == bool(counts):
-        raise ValueError('показатели расхода не согласованы с measurement')
+        raise ValueError('token counts conflict with measurement')
     return row
 
 
@@ -83,9 +83,9 @@ def load(root):
                 for number, line in enumerate(stream, 1):
                     row = normalize(json.loads(line))
                     if row['avatar'] != avatar or month(row) != path.stem:
-                        raise ValueError(f'{path.name}, строка {number}: неверный участник или месяц')
+                        raise ValueError(f'{path.name}, line {number}: wrong avatar or month')
                     if records.setdefault(row['usage_id'], row) != row:
-                        raise ValueError(f'конфликт usage_id в {path.name}, строка {number}')
+                        raise ValueError(f'conflicting usage_id in {path.name}, line {number}')
     return records
 
 
@@ -96,14 +96,14 @@ def record(root, raw):
         old = records.get(row['usage_id'])
         if old is not None:
             if old != row:
-                raise ValueError('usage_id занят другими данными')
+                raise ValueError('usage_id already used with different data')
             return {'replayed': True}
         records[row['usage_id']] = row
         reservation_runs(records.values())
         directory = root / row['avatar']
         directory.mkdir(exist_ok=True)
         path = directory / (month(row) + '.jsonl')
-        # Публикуем полную строку и сохраняем прежние записи даже при обрыве записи.
+        # Replace the file only after writing the full line so interruptions preserve earlier records.
         with tempfile.NamedTemporaryFile(dir=directory, delete=False) as output:
             temp = Path(output.name)
         try:
@@ -123,14 +123,14 @@ def record(root, raw):
 
 
 def reservation_runs(rows):
-    # Сначала связываем поздно найденный run_id с той же исходной заявкой.
+    # Link any run_id discovered later to the original reservation before counting runs.
     linked = {}
     for row in rows:
         if row['reservation_id'] and row['run_id']:
             key = (row['project_id'], row['reservation_id'])
             run = (row['harness'], row['run_id'])
             if linked.setdefault(key, run) != run:
-                raise ValueError('одна заявка связана с разными запусками')
+                raise ValueError('one reservation links to different runs')
     return linked
 
 
@@ -175,7 +175,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[2] / '.local' / 'usage')
     sub = parser.add_subparsers(dest='command', required=True)
-    sub.add_parser('record', help='прочитать один JSON-объект из stdin')
+    sub.add_parser('record', help='read one JSON object from stdin')
     report = sub.add_parser('summary')
     report.add_argument('--project', required=True)
     report.add_argument('--task')

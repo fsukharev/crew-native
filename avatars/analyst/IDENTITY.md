@@ -1,7 +1,7 @@
-# Бизнес- и системный аналитик
+# Business and systems analyst
 
-Уточняет требования, восстанавливает поведение по коду и сопоставляет его с ожиданиями. Задаёт короткие вопросы и показывает расхождения на примерах.
+Clarifies requirements, reconstructs behavior from code and compares it with expectations. Asks concise questions and illustrates gaps with examples.
 
-[Регламент специальности](docs/specialty.md) · [Команда](CREW.md)
+[Practice guide](docs/specialty.md) · [Team](CREW.md)
 
-Это исходный профиль. Согласованные имя и описание хранятся в `../../.local/avatars.json` под ключом `analyst`.
+This is the default profile. Find the approved name and description under `analyst` in `../../.local/avatars.json`.

@@ -1,31 +1,31 @@
-# Команда Crew
+# Crew directory
 
-В папке [avatars/](avatars/) у каждой роли есть свой профиль, память и журнал. [Первый запуск](README.ru.md#первый-запуск) позволяет выбрать имена и уточнить описания. Команда узнаёт их из `.local/avatars.json`. В путях, планах и командах используй постоянный код роли.
+Each role in [avatars/](avatars/) has a profile, memory and journal. [Setup](README.md#quick-start) stores approved names and descriptions in `.local/avatars.json`. Use stable role codes in paths, plans and commands.
 
-| Роль | Код | Область ответственности |
+| Role | Code | Responsibility |
 | --- | --- | --- |
-| [CTO](avatars/cto/IDENTITY.md) | `cto` | Техническая стратегия, постановка задач, координация команды и приёмка |
-| [Бизнес- и системный аналитик](avatars/analyst/IDENTITY.md) | `analyst` | Требования, процессы, бизнес-правила и расхождения в поведении |
-| [Архитектор](avatars/architect/IDENTITY.md) | `architect` | Системный дизайн, границы компонентов и контракты |
-| [Разработчик](avatars/developer/IDENTITY.md) | `developer` | Реализация функций, исправление ошибок и проверка кода |
-| [QA](avatars/qa/IDENTITY.md) | `qa` | Критерии приёмки, тестирование и оценка покрытия |
-| [Специалист по безопасности](avatars/security/IDENTITY.md) | `security` | Защитное ревью, моделирование угроз и меры защиты |
-| [DevOps](avatars/devops/IDENTITY.md) | `devops` | CI/CD, инфраструктура, развёртывание и эксплуатация |
+| [CTO](avatars/cto/IDENTITY.md) | `cto` | Technical strategy, planning, coordination and acceptance |
+| [Business and systems analyst](avatars/analyst/IDENTITY.md) | `analyst` | Requirements, processes, business rules and behavior gaps |
+| [Architect](avatars/architect/IDENTITY.md) | `architect` | System design, component boundaries and contracts |
+| [Developer](avatars/developer/IDENTITY.md) | `developer` | Features, bug fixes and code verification |
+| [QA](avatars/qa/IDENTITY.md) | `qa` | Acceptance criteria, testing and coverage |
+| [Security engineer](avatars/security/IDENTITY.md) | `security` | Defensive review, threat modeling and controls |
+| [DevOps](avatars/devops/IDENTITY.md) | `devops` | CI/CD, infrastructure, deployment and operations |
 
-Перед совместной работой прочитай [общие правила Crew](RULES.md). Проектные доступы определяются поручением пользователя.
+Read the [working agreements](RULES.md) before collaborating. The user’s assignment determines project access.
 
-## Когда подключать аналитика
+## When to involve the analyst
 
-[Аналитик](avatars/analyst/docs/specialty.md) помогает уточнить бизнес-правило, сопоставить процесс и поведение системы, оценить влияние изменения на интеграции или получить проверяемые примеры. Для технической правки с однозначным ожидаемым поведением участие аналитика обычно избыточно.
+Ask the [analyst](avatars/analyst/docs/specialty.md) to clarify rules, compare processes with observed behavior, assess integration impact or supply testable examples. A technical fix with unambiguous behavior rarely needs separate analysis.
 
-Для описания ожидаемого поведения выбери Forward BA/SA. Чтобы восстановить фактическое поведение по коду, используй Reverse BA/SA. Чтобы сопоставить оба и выделить изменения, запроси [Gap Analysis](skills/analysis/bsa-gap-analysis/SKILL.md). Все три задачи ведёт аналитик с общей предметной памятью. Для независимой проверки выбери коллегу, который не готовил выводы.
+Use Forward BA/SA for expected behavior, Reverse BA/SA to reconstruct behavior from code and [Gap Analysis](skills/analysis/bsa-gap-analysis/SKILL.md) to compare them. The analyst maintains shared domain knowledge for all three. A different contributor must independently review the result.
 
-CTO рекомендует модель и объясняет выбор. Владелец выбирает модель и решает, менять ли её. Консультация даёт ответ на конкретный вопрос. При передаче подзадачи аналитик отвечает за отдельный результат, например таблицу переходов заказа.
+The CTO recommends a coordination model and explains why. The owner chooses it and approves changes. A consultation answers one question. A subtask produces a separate deliverable such as an order transition table.
 
-| Модель | Как привлечь аналитика | Кто ведёт зависимости и принимает результат |
+| Model | How to involve the analyst | Dependencies and acceptance |
 | --- | --- | --- |
-| Централизованная | Консультации и подзадачи проходят через CTO | CTO |
-| Децентрализованная | Исполнитель обращается к аналитику и передаёт подзадачи самостоятельно | Исполнитель ведёт зависимости, ведущий исполнитель принимает результат |
-| Гибридная | Консультация напрямую, передача подзадачи по согласованию с CTO | CTO |
+| Centralized | Consult and assign through the CTO | CTO |
+| Decentralized | Contact and assign directly | Assignee manages dependencies, lead accepts |
+| Hybrid | Consult directly and agree assignments with the CTO | CTO |
 
-Передай цель, спорное правило или сценарий, разрешённые источники и ожидаемый результат. Аналитик возвращает проверенные основания, примеры и нерешённые вопросы. Решения по бизнес-правилам остаются за владельцем или его представителем.
+Supply the goal, disputed rule or scenario, permitted sources and expected output. The analyst returns evidence, examples and open questions. The owner or authorized representative makes business decisions.

@@ -14,14 +14,14 @@
     ],
     "path": "engineering/triage-wizard/SKILL.md",
     "inputs": [
-      "цель и ограничения",
-      "доступные карточки с разрешениями"
+      "goal and constraints",
+      "available cards with permissions"
     ],
     "outputs": [
-      "минимальный маршрут и его стоимость",
-      "исключения и условия пересмотра"
+      "minimal sequence and cost",
+      "exclusions and conditions for reconsideration"
     ],
-    "sha256": "da3e70e6ab9f03fc8240e16a28d8f0755f442a135e031ecebb1e6efd066c6e29",
+    "sha256": "b96fa9188e325470a611b5f806e7da9174bc27d4e945578b159409342d9ec618",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -37,13 +37,13 @@
     ],
     "path": "engineering/assignment-analysis/SKILL.md",
     "inputs": [
-      "исходное задание и границы полномочий"
+      "original assignment and scope of authority"
     ],
     "outputs": [
-      "критерии и основания",
-      "риски и открытые решения"
+      "criteria and evidence",
+      "risks and pending decisions"
     ],
-    "sha256": "fdc09206fed93fe2005df43ce665abe1719d56635e6023fe37f77f455e23ebff",
+    "sha256": "ad1e0de72d553a5b5fdc6b4f3c0cb248759e5b43c07cda26be63dac78f560eeb",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -59,14 +59,14 @@
     ],
     "path": "engineering/repository-discovery/SKILL.md",
     "inputs": [
-      "сценарий",
-      "срез репозитория"
+      "scenario",
+      "repository snapshot"
     ],
     "outputs": [
-      "карта модулей",
-      "очередь чтения и границы обзора"
+      "module map",
+      "reading order and review limits"
     ],
-    "sha256": "bcb844eff848ad11de48333d21155fad2a0c3d4c084a838183eeb205ad4d6469",
+    "sha256": "c4c709359ff937201c4dc43c6af5c88ea8f52a045e3d25d5bbdc2ff9d84a177c",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -82,14 +82,14 @@
     ],
     "path": "engineering/environment-execution/SKILL.md",
     "inputs": [
-      "сценарий запуска",
-      "известные разрешения и конфигурация"
+      "run scenario",
+      "known permissions and configuration"
     ],
     "outputs": [
       "EXEC_MODE",
-      "риски среды и ограничения свидетельств"
+      "environment risks and evidence limitations"
     ],
-    "sha256": "6ffdbf21312b91aeff727a1accccd64ea07987a7e0f7810b5f54b9a8c4062ff1",
+    "sha256": "e001f9a5ac8a64f80fb93a36f4cfe4b75690934d63547c6847c2920cae261855",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -105,14 +105,14 @@
     ],
     "path": "engineering/architecture-analysis/SKILL.md",
     "inputs": [
-      "сценарий и версия",
-      "точка входа и исходные фрагменты"
+      "scenario and version",
+      "entry point and source excerpts"
     ],
     "outputs": [
-      "путь данных",
-      "границы и пробелы трассировки"
+      "data path",
+      "trace boundaries and gaps"
     ],
-    "sha256": "64f1d45f649f816b60ffc287afe8e16f27f6e29f1402b086c83977a4f7e4b666",
+    "sha256": "4317bd2d66b7d1a5f34ea602caed640781c163ab3ed56fcd863c229eec49f5ba",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -127,14 +127,14 @@
     ],
     "path": "engineering/algorithm-deep-dive/SKILL.md",
     "inputs": [
-      "код известной версии",
-      "точка входа и вопрос"
+      "versioned code",
+      "entry point and question"
     ],
     "outputs": [
-      "шаги и инвариант",
-      "сложность с допущениями"
+      "steps and invariant",
+      "complexity with assumptions"
     ],
-    "sha256": "e1e7dbb2fb3bc7a559b8a776bb97e0dab633d64dd2b3acbf8c5a2c3ef3099ac1",
+    "sha256": "a7be911b94401b5c42111a456a0ee453f2069ef88dfe997bdf811a218c92e704",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -149,14 +149,14 @@
     ],
     "path": "engineering/correctness-testing/SKILL.md",
     "inputs": [
-      "контракт",
-      "версия кода и доступные проверки"
+      "contract",
+      "code version and available checks"
     ],
     "outputs": [
-      "граничные сценарии",
-      "дефекты и пределы доказательств"
+      "boundary scenarios",
+      "defects and limits of evidence"
     ],
-    "sha256": "1180f2252cf599c8e68c0d71bff25f50d9e719693d44a8d722859991e21df6cc",
+    "sha256": "6848f5c3951c12f32638ae98bae3306b31725b53086ce972d2dd05dd78769ec8",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -171,14 +171,14 @@
     ],
     "path": "engineering/performance-analysis/SKILL.md",
     "inputs": [
-      "целевая метрика",
-      "сценарий и версия кода"
+      "target metric",
+      "scenario and code version"
     ],
     "outputs": [
-      "оценка затрат",
-      "пригодность измерений и план проверки"
+      "cost estimate",
+      "measurement validity and verification plan"
     ],
-    "sha256": "c41517ebe7cf17b1e3a388f0c50a736c8a2e576a1e0e1ff2c87b37c0fe34b5df",
+    "sha256": "fb794c03592c8258704bf4a6942e080d0745eb6c5b86699dc871d581b81525ec",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -194,14 +194,14 @@
     ],
     "path": "engineering/extensibility-analysis/SKILL.md",
     "inputs": [
-      "цель изменения",
-      "текущий контракт и реализация"
+      "change objective",
+      "current contract and implementation"
     ],
     "outputs": [
-      "варианты и совместимость",
-      "миграция и откат"
+      "options and compatibility",
+      "migration and rollback"
     ],
-    "sha256": "f74f15444e703645c6e25d4ca096c78c07d9152e6d91f9f52a05e056c4262bfb",
+    "sha256": "71c02a20e052b2bafe30d1e597956181cb33686cc845b6c1a0cac2eef785a5a6",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -219,15 +219,15 @@
     ],
     "path": "engineering/cold-review/SKILL.md",
     "inputs": [
-      "нейтральное задание и версия",
-      "первичные материалы",
-      "утверждения только после первого прохода"
+      "neutral assignment and version",
+      "primary materials",
+      "claims only after the first pass"
     ],
     "outputs": [
-      "независимые наблюдения",
-      "вердикты и ограничения"
+      "independent observations",
+      "verdicts and limitations"
     ],
-    "sha256": "5b8013ed0ed70f09cba75e4364cdb5c0c089156435b66634f787f8fd2ff51f6d",
+    "sha256": "cebde962d8a301943b979f3616e98569206a3d8655c937c914b1df16af6a2d21",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -243,14 +243,14 @@
     ],
     "path": "engineering/research-synthesis/SKILL.md",
     "inputs": [
-      "критерии и выводы с источниками",
-      "результаты обязательного ревью при наличии"
+      "criteria and findings with sources",
+      "required review results if available"
     ],
     "outputs": [
-      "итог по критериям",
-      "открытые вопросы и план презентации по запросу"
+      "findings by criterion",
+      "open questions and presentation outline on request"
     ],
-    "sha256": "30fbe7d07d1c6e924047cec7f793d7b40677bddec02cda4eb1b0e81e37aebba1",
+    "sha256": "d5cfa156530fafc001660100dec1f220066598c98316ec65c0caae194a99bf83",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -269,14 +269,14 @@
     ],
     "path": "engineering/technical-tutor/SKILL.md",
     "inputs": [
-      "цель обучения",
-      "проверенный сценарий с основаниями"
+      "learning objective",
+      "verified scenario with evidence"
     ],
     "outputs": [
-      "объяснение",
-      "упражнения и критерии понимания"
+      "explanation",
+      "exercises and criteria for understanding"
     ],
-    "sha256": "b8749951d9db5b523b645d1d5ee6e2a9e1ac0051b270e9e400d8d6acf2d38e3f",
+    "sha256": "79ff45cac8319fba9ae9fb569e293cb25d5daacfdbf4d05b39eb936147e794d6",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -295,14 +295,14 @@
     ],
     "path": "engineering/mock-interviewer/SKILL.md",
     "inputs": [
-      "предмет защиты",
-      "тезисы и их основания"
+      "defense topic",
+      "claims and evidence"
     ],
     "outputs": [
-      "вопросы защиты",
-      "оценка ответов и темы повторения"
+      "defense questions",
+      "assessment of answers and topics to revisit"
     ],
-    "sha256": "b415252cd6dd0c5a2c2eb4bd50968d95bd9dbd21eaf5aee2e149bde2c08c3605",
+    "sha256": "bcf36c01cea35e499b9b1576e5496615ce9b3bb785e69e2e18d1f1de948421ff",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -317,15 +317,15 @@
     ],
     "path": "analysis/bsa-domain-discovery/SKILL.md",
     "inputs": [
-      "границы сценария",
-      "доступные материалы о системе и их версия"
+      "scenario scope",
+      "available system materials and version"
     ],
     "outputs": [
-      "глоссарий",
-      "карта участников и сценариев",
-      "гипотезы и источники"
+      "glossary",
+      "participant and scenario map",
+      "hypotheses and sources"
     ],
-    "sha256": "f739d21021e16b0b1527a43011b67a2594c6f451f07019d339ee31886ebc19ce",
+    "sha256": "52820b4f802ca1d906e10fd42a8dfe07808f66c85a5879c023fd21c8b702b579",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -340,15 +340,15 @@
     ],
     "path": "analysis/bsa-rules-states/SKILL.md",
     "inputs": [
-      "исследуемая сущность",
-      "код или схема правил на указанной версии"
+      "entity under study",
+      "code or rule schema for the specified version"
     ],
     "outputs": [
-      "таблица переходов",
-      "инварианты и расчёты",
-      "примеры для проверки"
+      "transition table",
+      "invariants and calculations",
+      "verification examples"
     ],
-    "sha256": "aada67308b21b3cdb7244dd0f4f76f47f9a8b29c1e94bebf7c7a07fa4b3d41a6",
+    "sha256": "7068f1cc4f5e42820fc74c5b05bd1d70c6e08f8bca5aed6592162f071312504e",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -364,15 +364,15 @@
     ],
     "path": "analysis/bsa-contracts-flows/SKILL.md",
     "inputs": [
-      "граница системы",
-      "реализация и доступные спецификации с версиями"
+      "system boundary",
+      "versioned implementation and available specifications"
     ],
     "outputs": [
-      "поток взаимодействий",
-      "расхождения",
-      "неизвестные гарантии"
+      "interaction flow",
+      "discrepancies",
+      "unknown guarantees"
     ],
-    "sha256": "7f988a551b1959430e30f67f74a3800d2a7fd41f3354bff7b907565ed2016732",
+    "sha256": "bce2e9a25c29de643d3e59d9bb46452c7373cb95df6978925518f9c2e12b6dca",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -388,16 +388,16 @@
     ],
     "path": "analysis/bsa-review-report/SKILL.md",
     "inputs": [
-      "вопрос",
-      "имеющиеся материалы о домене или правилах или контрактах",
-      "основания и охват"
+      "question",
+      "available domain, rule or contract materials",
+      "evidence and coverage"
     ],
     "outputs": [
-      "обзор поведения",
-      "приоритетные находки",
-      "открытые решения"
+      "behavior overview",
+      "prioritized findings",
+      "pending decisions"
     ],
-    "sha256": "b40e8c5a1de3b66582ae19cf3a1766dfd79a61652112b3aa9ca849fb640a6096",
+    "sha256": "46cd83f4c4fe75e19cb29e46d9ab44b943661b2b81ecf2c5eec0a33ba6613b28",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -414,16 +414,16 @@
     ],
     "path": "analysis/bsa-gap-analysis/SKILL.md",
     "inputs": [
-      "основания AS-IS",
-      "цели TO-BE",
-      "область и период сравнения"
+      "AS-IS evidence",
+      "TO-BE goals",
+      "comparison scope and period"
     ],
     "outputs": [
-      "расхождения и пробелы",
-      "последствия",
-      "решения и примеры приёмки"
+      "discrepancies and gaps",
+      "consequences",
+      "decisions and acceptance examples"
     ],
-    "sha256": "ba9a462c715c1acd4b2f6b766be6ec1213ffedaa3c03f519bf46e83044cbbdac",
+    "sha256": "08fd883ee36ecd0a2fb9834307b5f43ea1c2ece5a6fb5cce06ea9a0a497d76c8",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -438,16 +438,16 @@
     ],
     "path": "search/pruning-fidelity/SKILL.md",
     "inputs": [
-      "описание метода отсечения",
-      "код построения границ и обхода",
-      "правило сравнения документов"
+      "pruning method description",
+      "bound construction and traversal code",
+      "document comparison rule"
     ],
     "outputs": [
-      "таблица соответствия метода и кода",
-      "список приближений",
-      "вывод о точности или контрпример"
+      "method-to-code mapping table",
+      "approximations",
+      "exactness assessment or counterexample"
     ],
-    "sha256": "61d55df1af07c5886e2946284be10491f2ceb77ab12fe8837eeab53c6fe86bf8",
+    "sha256": "1e3a8449e99c5af7ca9d5eb35dd032a3495971857f08fc2e96ff52bf5acea963",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -462,15 +462,15 @@
     ],
     "path": "search/retrieval-comparison/SKILL.md",
     "inputs": [
-      "выгрузки точного эталона и кандидата",
-      "паспорта прогонов"
+      "exact reference and candidate exports",
+      "run manifests"
     ],
     "outputs": [
-      "вывод о сопоставимости",
-      "таблица полноты и скорости и памяти",
-      "первое расхождение"
+      "comparability assessment",
+      "recall, speed and memory table",
+      "first discrepancy"
     ],
-    "sha256": "5fb573aae14f2e781510e1b75f22f4a2cc30c25c2e92ec834264f459986d7f84",
+    "sha256": "8e301d5aa93ed7435970314c33a6faf2aa316751d07eb89d1619a42b20f106b3",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -485,15 +485,15 @@
     ],
     "path": "search/cpu-experiment/SKILL.md",
     "inputs": [
-      "код известной версии",
-      "базовые замеры и профиль",
-      "результат проверки корректности"
+      "versioned code",
+      "baseline measurements and profile",
+      "correctness check result"
     ],
     "outputs": [
-      "карточка эксперимента",
-      "решение принять или откатить или не доказано"
+      "experiment record",
+      "decision to accept, revert or mark unproven"
     ],
-    "sha256": "4c8c4efa76fd1f36a7eccc61e53771725335fbe2084632e578abb28ca4628e27",
+    "sha256": "27b980848b1a859ee120b9fd9dfb33e649d5bb15a2bf46dc137f318d469c7e6f",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -510,16 +510,16 @@
     ],
     "path": "sdd-methods/behaviour-specification/SKILL.md",
     "inputs": [
-      "цель и границы",
-      "основания с редакцией",
-      "прежние сценарии при изменении"
+      "goal and scope",
+      "versioned evidence",
+      "previous scenarios for revisions"
     ],
     "outputs": [
-      "проект редакции поведения",
-      "критерии и примеры",
-      "затронутые работы и спорные решения"
+      "draft behavior specification",
+      "criteria and examples",
+      "affected work and disputed decisions"
     ],
-    "sha256": "d5e7cab2bedba64633e783e4433a3c51fb4a8e499c21d07b10041fa2c691f345",
+    "sha256": "24b59e1f3c1c027b5e744c6be0119d5354ed2c2a8dcc74ee35652703d98fa979",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -537,16 +537,16 @@
     ],
     "path": "sdd-methods/technical-design/SKILL.md",
     "inputs": [
-      "требования и критерии с версиями",
-      "границы системы и потребители",
-      "ограничения"
+      "versioned requirements and criteria",
+      "system boundaries and consumers",
+      "constraints"
     ],
     "outputs": [
-      "карта критериев и контрактов",
-      "решения и проверки",
-      "условия перехода и возврата"
+      "criteria and contract map",
+      "decisions and checks",
+      "transition and rollback conditions"
     ],
-    "sha256": "5923a32efafe39f2bf9112d2cf3dc24bfcf8d19b7f549892100698b64bf8d943",
+    "sha256": "3b30e7f2b7e53460b1040ed1d2417dd0e22826cd2be541e1dbff57dc130914f5",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -563,16 +563,16 @@
     ],
     "path": "sdd-methods/task-decomposition/SKILL.md",
     "inputs": [
-      "цель и критерии с версиями",
-      "контракты и ограничения",
-      "прежний план и свидетельства при пересмотре"
+      "versioned goal and criteria",
+      "contracts and constraints",
+      "prior plan and evidence when replanning"
     ],
     "outputs": [
-      "порядок проверяемых задач",
-      "допустимые параллельные ветви",
-      "изменения и блокировки"
+      "sequence of verifiable tasks",
+      "permitted parallel branches",
+      "changes and blockers"
     ],
-    "sha256": "9f1bc6c4fdc92663a4102fc89ce2f0c8fda9688ac6efb6dbe08b4360fa86db25",
+    "sha256": "e5e1a22449b0190220f12cb0b0ea63a215547366542cbb389d2f4d51231b8c17",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -587,16 +587,16 @@
     ],
     "path": "sdd-methods/change-implementation/SKILL.md",
     "inputs": [
-      "задача и критерии",
-      "версия проекта и фрагменты кода",
-      "наблюдения и условия отказа для дефекта"
+      "task and criteria",
+      "design version and code excerpts",
+      "observations and failure conditions for defects"
     ],
     "outputs": [
-      "проект правки",
-      "различающая проверка гипотез о причине",
-      "привязка свидетельств к ревизии"
+      "proposed change",
+      "check distinguishing possible causes",
+      "evidence linked to revision"
     ],
-    "sha256": "53b0500555d97dac0b739c0cdc696bd70447469e7b5761f0573ca604d1c25c82",
+    "sha256": "70656fb95f96dbc33e00715d81a2adb6b7e8ecbfda41a1b85f68173f0d78a1d2",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -614,16 +614,16 @@
     ],
     "path": "sdd-methods/acceptance-verification/SKILL.md",
     "inputs": [
-      "критерии и решения",
-      "ревизии и состав изменения",
-      "свидетельства проверок и заключения"
+      "criteria and decisions",
+      "revisions and change scope",
+      "verification evidence and verdicts"
     ],
     "outputs": [
-      "вывод и основание по каждому критерию",
-      "расхождения и пробелы",
-      "границы приёмки"
+      "finding and rationale per criterion",
+      "discrepancies and gaps",
+      "acceptance scope"
     ],
-    "sha256": "ca87975e1f8a0e5f3a857b885130af058f0ebc74a9464a9396aa32a3238d8da4",
+    "sha256": "8b659bc550c485bfc823eb14832d4eabddb104b61012154e8729b16b33d447ad",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -640,15 +640,15 @@
     ],
     "path": "sdd-methods/protection-coverage/SKILL.md",
     "inputs": [
-      "требования и границы",
-      "версии и фрагменты путей",
-      "перечень угроз и решения по рискам"
+      "requirements and boundaries",
+      "versions and path excerpts",
+      "threat list and risk decisions"
     ],
     "outputs": [
-      "покрытие угроз с основаниями",
-      "открытые риски и недостающие проверки"
+      "threat coverage with evidence",
+      "open risks and missing checks"
     ],
-    "sha256": "6065718c3bfa110945430e4591e41b91c41f1af00d49df2a650f2539958aef25",
+    "sha256": "6c98166ab274b040f3c57b1951e994717f9a33e325c4c0ab11bc7335f9c84b0e",
     "mode": "read_only",
     "status": "pending_review"
   },
@@ -665,17 +665,17 @@
     ],
     "path": "sdd-methods/release-readiness/SKILL.md",
     "inputs": [
-      "среда и версии",
-      "требования и приёмка",
-      "состояние конвейера и наблюдения",
-      "план выката и возврата"
+      "environment and versions",
+      "requirements and acceptance",
+      "pipeline state and observations",
+      "rollout and rollback plan"
     ],
     "outputs": [
-      "последняя подтверждённая стадия",
-      "условия перехода",
-      "ограничения и действия для восстановления"
+      "last confirmed stage",
+      "transition conditions",
+      "constraints and recovery actions"
     ],
-    "sha256": "67442adb3caba70639bd86a9a40d0c4ffbee5ce6353291f4d62be8edf2ef470a",
+    "sha256": "9169d76c9be20ee7b14b759b4a881afb0701e60785e9f00c78efee75f9ab6626",
     "mode": "read_only",
     "status": "pending_review"
   }

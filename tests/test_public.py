@@ -54,7 +54,7 @@ class TemplateTests(unittest.TestCase):
         shutil.copyfile(ROOT / ".gitignore", self.root / ".gitignore")
         initialize(self.root)
         for name in ["tasks/demo/plan.yaml", "projects/demo/notes.md", "avatars/analyst/memory/new.md",
-                     ".local/avatars.json",
+                     ".local/avatars.json", ".local/settings.json",
                      ".local/usage/month.jsonl", ".env", "backup.zip", "other.txt"]:
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -80,6 +80,7 @@ class TemplateTests(unittest.TestCase):
     def test_interview_requires_approval_and_preserves_choices(self):
         path = self.prepare_setup()
         keep = "\n" * (2 * len(ROLES))
+        self.run_setup(answers="русский\n\n\n")
         for answers in ("", "Тест\n", keep + "отложить\n", keep + "\n"):
             self.run_setup(answers=answers)
             self.assertFalse(path.exists())
@@ -96,6 +97,132 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), saved)
         self.assertEqual((self.root / "avatars/cto/IDENTITY.md").read_bytes(),
                          (ROOT / "avatars/cto/IDENTITY.md").read_bytes())
+
+    def test_english_setup_and_explicit_approval(self):
+        path = self.prepare_setup()
+        first = self.run_setup()
+        self.assertEqual(first.count("?"), 1)
+        self.assertTrue(first.startswith("Which language should we use to communicate with you?"))
+        self.assertFalse((self.root / ".local").exists())
+        keep = "\n" * (2 * len(ROLES))
+        later = self.run_setup(answers="\n\n\n" + keep + "later\n")
+        self.assertIn("Communication — en · Memory — en · Journals — en", later)
+        self.assertIn("yes / edit / later", later)
+        self.assertFalse(path.exists())
+        edited = "Taylor\nExplains each step.\n" + keep[2:]
+        approved = self.run_setup(answers=keep + "edit\n" + edited + "yes\n")
+        self.assertNotIn("Which language", approved)
+        self.assertEqual(json.loads(path.read_text())["cto"]["name"], "Taylor")
+        self.assertEqual(json.loads(self.run_setup("--languages")), {
+            "languages": {"communication": "en", "memory": "en", "journals": "en"}})
+        self.assertEqual(self.run_setup(), "")
+
+    def test_russian_followup_keeps_independent_defaults(self):
+        self.prepare_setup()
+        output = self.run_setup(answers="ru\n\n\n")
+        memory = output.index("На каком языке аватарам вести личную память? [английский, en]")
+        journals = output.index("На каком языке вести журналы? [английский, en]")
+        summary = output.index("Общение — ru · Память — en · Журналы — en")
+        self.assertLess(output.index("Which language"), memory)
+        self.assertLess(memory, journals)
+        self.assertLess(journals, summary)
+        self.assertLess(summary, output.index("Придумай имена"))
+
+    def test_language_change_keeps_other_choices_and_history(self):
+        self.prepare_setup()
+        self.assertEqual(json.loads(self.run_setup("--languages")), {"languages": {}})
+        self.assertFalse((self.root / ".local").exists())
+        self.run_setup("--languages", "--memory", "de")
+        output = self.run_setup(answers="ru\nfr\n")
+        self.assertNotIn("личную память", output)
+        self.assertIn("Общение — ru · Память — de · Журналы — fr", output)
+        history = {}
+        for name in ("LOG.md", "NOW.md", "TASKS.md", "avatars/qa/journal/TASKS.md",
+                     "avatars/qa/memory/MEMORY.md"):
+            path = self.root / name
+            with path.open("a", encoding="utf-8") as target:
+                target.write("Note de test\n")
+            history[path] = path.read_bytes()
+        settings = self.root / ".local/settings.json"
+        data = json.loads(settings.read_text())
+        data["other"] = {"example": 1}
+        settings.write_text(json.dumps(data))
+        updated = self.run_setup("--languages", "--journals", "en")
+        expected = {"communication": "ru", "memory": "de", "journals": "en"}
+        self.assertEqual(json.loads(updated), {"languages": expected})
+        self.assertEqual(json.loads(settings.read_text()), dict(data, languages=expected))
+        from_qa = subprocess.check_output(
+            [sys.executable, "../../setup_crew.py", "--languages"], text=True,
+            cwd=self.root / "avatars/qa", timeout=10)
+        self.assertEqual(json.loads(from_qa), {"languages": expected})
+        for path, before in history.items():
+            self.assertEqual(path.read_bytes(), before)
+
+    def test_upgrade_keeps_approved_profiles(self):
+        path = self.prepare_setup()
+        profiles = json.loads(self.run_setup("--preview"))
+        profiles["analyst"] = {"name": "Аналитик", "description": "Уточняет требования."}
+        self.run_setup("--approve", answers=json.dumps(profiles))
+        before = path.read_bytes()
+        self.assertFalse((self.root / ".local/settings.json").exists())
+        answers = self.run_setup(answers="en\nde\nfr\n")
+        self.assertIn("Communication — en · Memory — de · Journals — fr", answers)
+        self.assertNotIn("Name the avatars", answers)
+        self.assertEqual(self.run_setup(), "")
+        self.assertEqual(path.read_bytes(), before)
+        self.assertEqual(json.loads(self.run_setup("--preview")), profiles)
+
+    def test_translated_titles_only_restrict_new_approvals(self):
+        path = self.prepare_setup()
+        profiles = json.loads(self.run_setup("--preview"))
+        profiles["developer"]["name"] = profiles["security"]["name"]
+        profiles["security"]["name"] = "Robin"
+        self.run_setup("--approve", answers=json.dumps(profiles), ok=False)
+        self.assertFalse(path.exists())
+
+        # A previous release could approve this name before the role title changed.
+        path.write_text(json.dumps(profiles))
+        before = path.read_bytes()
+        self.assertEqual(json.loads(self.run_setup("--preview")), profiles)
+        self.run_setup(answers="en\nde\nfr\n")
+        self.assertEqual(path.read_bytes(), before)
+
+        for invalid in ("robin", "qa", ""):
+            with self.subTest(name=invalid):
+                profiles["developer"]["name"] = invalid
+                path.write_text(json.dumps(profiles))
+                self.run_setup("--preview", ok=False)
+
+    def test_duplicate_settings_keys_block_reads_and_updates(self):
+        self.prepare_setup()
+        settings = self.root / ".local/settings.json"
+        settings.parent.mkdir()
+        for raw in ('{"languages":{}, "languages":{}}',
+                    '{"languages":{"memory":"ru","memory":"fr"}}',
+                    '{"other":[{"key":1,"key":2}]}'):
+            with self.subTest(settings=raw):
+                settings.write_text(raw)
+                self.run_setup("--languages", ok=False)
+                self.run_setup("--languages", "--journals", "en", ok=False)
+                self.assertEqual(settings.read_text(), raw)
+
+    def test_settings_fail_closed(self):
+        self.prepare_setup()
+        settings = self.root / ".local/settings.json"
+        self.run_setup("--languages", "--communication", "ru", "--memory", "../bad", ok=False)
+        self.assertFalse(settings.exists())
+        settings.parent.mkdir()
+        target = self.root / "other.json"
+        target.write_text("{}")
+        settings.symlink_to(target)
+        self.run_setup("--languages", "--memory", "en", ok=False)
+        self.assertTrue(settings.is_symlink())
+        self.assertEqual(target.read_text(), "{}")
+        settings.unlink()
+        for bad in ('[', '[]', '{"languages":null}', '{"languages":{"memory":"two words"}}'):
+            settings.write_text(bad)
+            self.run_setup("--languages", "--journals", "en", ok=False)
+            self.assertEqual(settings.read_text(), bad)
 
     def test_chat_preview_and_approval(self):
         path = self.prepare_setup()

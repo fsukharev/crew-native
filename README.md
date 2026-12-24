@@ -16,9 +16,7 @@ Crew Native builds on an idea by [Konstantin Krestnikov (@Rai220)](https://githu
 
 Open a local copy of this repository in Codex or Claude Code. Use macOS or Linux with Python 3.10+ and a filesystem that supports symbolic links. Run terminal commands from the repository root.
 
-**1. Introduce the team.** The profiles, setup prompts, and detailed guides are in Russian. To work in English, start with this message.
-
-> Please reply in English. Show me all seven roles with their descriptions. Help me name them and adjust how they communicate. Show me the full team for approval before saving.
+**1. Choose languages and introduce the team.** Start a chat with “Help me set up Crew.” The first question asks only which language to use with you. After you answer, Crew asks in that language about personal memory and journals. Each choice defaults to English independently. Crew confirms the three choices, then shows the seven roles for naming and approval.
 
 Keep any role title you like. Once you approve the team, Crew saves your choices in `.local/avatars.json` and skips the interview next time.
 
@@ -37,7 +35,14 @@ Run this instead of the chat interview.
 python3 setup_crew.py
 ```
 
-Press Enter to keep a name or description. At the final prompt, type `yes` to save, `изменить` to revise, or `отложить` to decide later. Until you approve, the team uses role titles. You can change a name later by editing its `name` field in `.local/avatars.json`. The role keeps its folder and memory.
+Press Enter to accept each default. Use language codes such as `en`, `ru` or `fr`. At the final profile prompt use `yes`, `edit` or `later`. Until you approve, the team uses role titles. You can change a name later by editing its `name` field in `.local/avatars.json`. The role keeps its folder and memory.
+
+Ask in chat to “Change only the journal language to French” or use the second command below. The first shows saved preferences. Changes apply to new entries only. Upgrading asks only for missing settings and preserves existing profiles, memory and journals. The terminal interview supports English and Russian. For other languages use chat.
+
+```sh
+python3 setup_crew.py --languages
+python3 setup_crew.py --languages --journals fr
+```
 
 The first command below creates any missing local journals and memory folders and prints the current profiles without asking questions. The other two check the skills catalog and run the template tests.
 
@@ -85,6 +90,7 @@ Codex reads [AGENTS.md](AGENTS.md). Claude Code follows [CLAUDE.md](CLAUDE.md), 
 
 | Local path | Contents |
 | --- | --- |
+| `.local/settings.json` | Communication, personal memory and journal languages |
 | `.local/avatars.json` | Approved names and descriptions |
 | `NOW.md`, `LOG.md`, `TASKS.md` | Active work, decisions, and task IDs |
 | `avatars/<role>/memory/`, `avatars/<role>/journal/` | Each specialist’s notes, lessons, and work history |

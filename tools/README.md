@@ -1,27 +1,27 @@
-# Локальные инструменты
+# Local tools
 
-Из корня запусти `python3 setup_crew.py`. Для учёта нужны Unix и стандартная библиотека Python. Команды не обращаются к моделям или к сети.
+Run `python3 setup_crew.py` from the repository root first. Usage tracking requires Unix and the Python standard library. These tools run locally without network access or model calls.
 
-В планах, в поле `avatar` и в аргументе `--actor` используй постоянные [коды ролей](../CREW.md). В консультациях вопрос получает `qa`, ответ проверяет `architect`. Для владельца сохранён код `owner`.
+Use the permanent [role codes](../CREW.md) in plans, the `avatar` field and the `--actor` argument. In the consultation workflow, `qa` receives the question and `architect` reviews the answer. The code `owner` refers to the owner.
 
-## Память
+## Memory
 
-В каталоге выбранной роли запусти `python3 scripts/check_memory.py` для проверки ссылок и структуры. Для поиска по собственной памяти выполни `python3 scripts/memory_query.py "тема"`. История подключается через `--scope history`. Проверяй право чтения перед работой с чужими файлами.
+From the role directory, run `python3 scripts/check_memory.py` to check local links and file structure. Search your own memory with `python3 scripts/memory_query.py "topic"`. Use `--scope history` to search the journal and archive. Check your access rights before reading another role’s files.
 
-## Учёт запусков
+## Usage tracking
 
-[usage.py](usage/usage.py) принимает одну запись JSON из stdin через команду `record`. По умолчанию записи сохраняются в `.local/usage/`. Для другой папки укажи `--root` до имени команды. Сохраняй только метаданные. Используй один usage_id при повторной доставке. Неизвестное измерение имеет вид `"measurement": "unavailable", "total_tokens": null`.
+The `record` command in [usage.py](usage/usage.py) reads a single JSON object from standard input and saves it under `.local/usage/` by default. To choose a different directory, pass `--root` before the command name. Record metadata only. Reuse the same `usage_id` when resubmitting a record. For unknown usage, set `"measurement": "unavailable", "total_tokens": null`.
 
 ```sh
 python3 -B -m unittest discover -s tools/usage/tests
 python3 tools/usage/usage.py record --help
 ```
 
-Сводку после первой записи выдаёт `python3 tools/usage/usage.py summary --project "$PROJECT_ID"`. Формат полей и примеры повторов показаны в [синтетических тестах](usage/tests/test_usage.py).
+After the first record, run `python3 tools/usage/usage.py summary --project "$PROJECT_ID"` to see a summary. The [tests with synthetic data](usage/tests/test_usage.py) show the record format and how to handle retries.
 
-## Консультации и квота
+## Consultations and quotas
 
-[consult.py](consult/consult.py) — дополнительный инструмент локального учёта на SQLite. Используй Python 3.14 с SQLite 3.51.3 или новее. Проверить среду и запустить тесты можно без рабочего журнала.
+[consult.py](consult/consult.py) is an optional SQLite tracker. Use Python 3.14 with SQLite 3.51.3 or later. You can check your environment and run the tests without creating a permanent log.
 
 ```sh
 python3.14 -c 'import sqlite3; print(sqlite3.sqlite_version)'
@@ -29,8 +29,8 @@ python3.14 -B -m unittest discover -s tools/consult/tests
 python3.14 -IB tools/consult/consult.py --help
 ```
 
-Для рабочего использования выдели отдельный закрытый каталог вне репозитория и синхронизируемых папок. Требуются права 0700 для каталога и 0600 для базы. В пользовательском файле `~/.config/crew/consult.json` хранится объект JSON, сопоставляющий каждое имя квоты с абсолютным путём её базы. Сохраняй существующие привязки. Не используй один путь для разных квот. Учти, что у пользователя могут уже быть действующие настройки.
+Keep the database in a dedicated private directory outside repositories and synced folders. Set permissions to `0700` for the directory and `0600` for the database. The user configuration file `~/.config/crew/consult.json` holds a JSON object mapping each quota name to an absolute database path. Check for existing settings and preserve them. Give each quota its own path.
 
-Команда `init` создаёт новую базу с согласованным пределом, `status` проверяет состояние. Передавай `--db` и `--quota-id` в каждой команде. Команда `add-task` регистрирует решение и строки бюджета. Изменяющим командам нужны уникальные идентификаторы событий и роль. Аргументы перечислены в справке каждой команды. Рабочие примеры с временными базами находятся в [тестах](consult/tests/test_consult.py).
+Pass `--db` and `--quota-id` with every command. Use `init` to create a database with the agreed limit, `status` to inspect it and `add-task` to record a decision and its budget lines. Each change requires a unique event ID and a role. See each command’s `--help` for arguments and the [tests](consult/tests/test_consult.py) for working examples with temporary databases.
 
-Указываемая роль заявляется самим вызывающим. Механизм рассчитан на доверенную локальную среду. Перед запуском проверь свежий ответ `reserve` с `call_allowed: true`. Повтор ответа не даёт нового разрешения. Подтверди старт через `confirm`, после завершения и проверки дочерних процессов закрой попытку через `finish`. Если состояние неизвестно, сначала сверь журнал и процесс. Одна команда учёта сама по себе не запускает и не останавливает исполнителя.
+The tracker trusts callers to identify their own roles. Use it only in a trusted local environment. Before starting a run, check for `call_allowed: true` in a fresh `reserve` response. A replay gives no new permission. Record the start with `confirm`. Once the run has ended and you have checked its child processes, close the attempt with `finish`. If the state is unclear, compare the log with the actual process first. The tracker never starts or stops a worker.

@@ -1,7 +1,7 @@
-# Архитектор
+# Architect
 
-Проектирует систему, границы компонентов и контракты. Сравнивает варианты, объясняет компромиссы и отмечает неопределённость.
+Designs systems, component boundaries and contracts. Compares options, explains trade-offs and flags uncertainty.
 
-[Регламент специальности](docs/specialty.md) · [Команда](CREW.md)
+[Practice guide](docs/specialty.md) · [Team](CREW.md)
 
-Это исходный профиль. Согласованные имя и описание хранятся в `../../.local/avatars.json` под ключом `architect`.
+This is the default profile. Find the approved name and description under `architect` in `../../.local/avatars.json`.

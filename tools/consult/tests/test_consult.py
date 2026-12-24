@@ -1,4 +1,4 @@
-"""Синтетические проверки локального журнала."""
+"""Synthetic tests for the local consultation log."""
 import contextlib
 import io
 import json
@@ -51,7 +51,7 @@ def racer(arguments, gate, results):
 
 class Base(unittest.TestCase):
     involved = 'true'
-    limit = 2  # предел всегда задан явно
+    limit = 2  # Always specify the limit.
     lines = [line('consult', 'consult', 5), line('retry', 'retry', 5, 'reserve')]
 
     def setUp(self):
@@ -69,7 +69,7 @@ class Base(unittest.TestCase):
         self.cmd('init', 'cto', limit=self.limit, decision_ref='D-limit')
         self.add_task('T1')
 
-    # --- вызовы ---
+    # --- Calls ---
 
     def args(self, actor, event, args):
         args.setdefault('quota_id', 'quota-1')
@@ -116,7 +116,7 @@ class Base(unittest.TestCase):
 
     def reserve_args(self, rid, task='T1', qid='Q', version=1, **extra):
         return {**self.q(task, qid, version), 'reservation': rid, 'plan_version': 1,
-                'blocker': 'ждём ответ', **RUN, **extra}
+                'blocker': 'waiting for an answer', **RUN, **extra}
 
     def reserve(self, rid, actor='cto', ok=True, **args):
         return self.cmd('reserve', actor, ok, **self.reserve_args(rid, **args))
@@ -130,7 +130,7 @@ class Base(unittest.TestCase):
         return self.cmd('finish', actor, ok, reservation=rid, outcome=outcome, evidence='ev',
                         **args)
 
-    def fail_run(self, rid, **args):  # не fail: через него падают проверки unittest
+    def fail_run(self, rid, **args):  # The name fail would override unittest.TestCase.fail.
         self.reserve(rid, **args)
         self.confirm(rid)
         self.finish(rid)
@@ -140,25 +140,25 @@ class Base(unittest.TestCase):
         self.cmd('mark-unknown', 'cto', reservation=rid)
 
     def release(self, rid):
-        return self.cmd('release', 'cto', reservation=rid, evidence='вызова и отложенного нет')
+        return self.cmd('release', 'cto', reservation=rid, evidence='no call made or scheduled')
 
     def owner_close(self, rid, **kwargs):
         return self.cmd('owner-close', 'owner', reservation=rid, decision_ref='D-close',
-                        risk_note='возможна двойная работа', basis='нет итога среды', **kwargs)
+                        risk_note='possible duplicate work', basis='no outcome from the harness', **kwargs)
 
     def answer(self, rid, version=1, **args):
         return self.cmd('answer', 'qa', reservation=rid, version=version, path=f'a/{rid}.md',
                         fingerprint=SHA, **args)
 
     def decide(self, task='T1', qid='Q', version=1, **args):
-        return self.cmd('decide', 'architect', basis='проверено', **self.q(task, qid, version), **args)
+        return self.cmd('decide', 'architect', basis='verified', **self.q(task, qid, version), **args)
 
     def grant(self, number, permission='perm', version=1, **args):
         return self.cmd('grant-retry', 'owner', permission=permission, attempt=number,
                         decision_ref='D-retry', **self.q(version=version), **args)
 
     def confirm_end(self, rid, **args):
-        return self.cmd('confirm-end', 'cto', reservation=rid, evidence='конец',
+        return self.cmd('confirm-end', 'cto', reservation=rid, evidence='ended',
                         children_confirmed=True, **args)
 
     def status(self, **args):
@@ -188,7 +188,7 @@ class Acceptance(Base):
                              for rid in ('r1', 'r2')])
         self.assertEqual(sorted(code for code, _ in outputs), [0, 2])
         self.expect('taken', 'qa', 1, 1, 1)
-        # и гонка двух разных вопросов за последнее место квоты
+        # Two distinct questions also compete for the last quota slot.
         for task in ('T2', 'T3'):
             self.add_task(task)
             self.open(task)
@@ -224,13 +224,13 @@ class Acceptance(Base):
         self.confirm(winner)
         self.finish(winner, 'completed')
         rest = [q for q in ('Q17', 'Q18', 'Q19') if q != winner]
-        outputs = self.race([claim(q, reason='план исчерпан') for q in rest])
+        outputs = self.race([claim(q, reason='planned budget exhausted') for q in rest])
         self.assertEqual(sorted(code for code, _ in outputs), [0, 2])
         self.assertEqual((self.status()['places']['used'], self.status()['spent']), (1, 2))
         loser = next(q for q in rest if self.question('E', q)['state'] == 'sent_to_qa')
         error = self.no('reserve', 'cto', **self.reserve_args('again', task='E', qid=loser,
-                                                              reason='ещё'))
-        self.assertIn('исключение уже использовано', error)
+                                                              reason='one more'))
+        self.assertIn('budget exception already used', error)
         self.expect('sent_to_qa', 'qa', None, 1, 2, task='E', qid=loser)
 
     def test_04_n01_retry_has_no_own_line(self):
@@ -238,7 +238,7 @@ class Acceptance(Base):
                                      line('review', 'review', 1, 'reserve')])
         self.open('N')
         self.fail_run('r1', task='N')
-        self.reserve('r2', ok=False, task='N', decision_ref='D', reason='нужен повтор')
+        self.reserve('r2', ok=False, task='N', decision_ref='D', reason='retry needed')
         self.expect('retry_pending', 'cto', 1, 0, 1, task='N')
         self.assertEqual(self.status()['grants'], [])
 
@@ -271,8 +271,8 @@ class Acceptance(Base):
             self.assertEqual(2 - self.status()['places']['used'], free)
             self.expect('retry_pending', 'cto', 1, 2 - free, 2, task=task)
         self.assertEqual(self.status()['spent'], 2)
-        self.assertIn('разрешение владельца', self.reserve('r4', ok=False)['error'])
-        self.reserve('r4', ok=False, decision_ref='ссылка CTO')
+        self.assertIn('owner permission', self.reserve('r4', ok=False)['error'])
+        self.reserve('r4', ok=False, decision_ref='CTO reference')
 
     def test_07a_direct_open_session(self):
         self.open(route='direct')
@@ -294,7 +294,7 @@ class Acceptance(Base):
         self.expect('sent_to_architect', 'architect', 1, 0, 1)
         self.decide()
         self.expect('checked', 'architect', 1, 0, 1)
-        self.no('decide', 'architect', basis='второй раз', **self.q())
+        self.no('decide', 'architect', basis='second time', **self.q())
 
     def test_08_via_cto_six_states(self):
         self.open(forward=False)
@@ -315,7 +315,7 @@ class Acceptance(Base):
         self.expect('checked', 'architect', 1, 0, 1)
 
     def crash(self, command, actor, **args):
-        """Остановка до фиксации: изменения сделаны, событие записать не успели."""
+        """Stop before commit, after applying changes and before recording the event."""
         real = consult.Ctx.insert
 
         def insert(ctx, table, **values):
@@ -349,7 +349,7 @@ class Acceptance(Base):
         self.open()
         self.reserve('r1')
         before = self.status(now='2030-01-01T00:00:00Z')
-        # сигнала не было: другой участник читает файл и не может вызвать QA второй раз
+        # Without a signal, another participant reads the file and cannot call QA again.
         self.reserve('r2', ok=False, decision_ref='D')
         self.no('take', 'qa', reservation='s', **self.q())
         self.assertEqual(self.status(now='2030-01-01T00:00:00Z'), before)
@@ -408,7 +408,7 @@ class Acceptance(Base):
         self.fail_run('r1')
         self.expect('retry_pending', 'cto', 1, 0, 1)
         self.assertEqual(self.question()['retry_basis'], 'technical_failure')
-        self.reserve('r2', ok=False)  # без решения ответственного
+        self.reserve('r2', ok=False)  # Missing a decision from the person responsible.
         self.fail_run('r2', decision_ref='D-retry')
         self.expect('retry_pending', 'cto', 2, 0, 2)
         self.reserve('r3', ok=False, decision_ref='D')
@@ -437,7 +437,7 @@ class Acceptance(Base):
                 if step == 'answer':
                     self.answer(task)
                 else:
-                    self.cmd('cancel', 'cto', basis='отмена', **self.q(task))
+                    self.cmd('cancel', 'cto', basis='cancelled', **self.q(task))
             q = self.question(task=task)
             self.assertEqual((q['state'], q['holder'], q['next_recipient']),
                              ('cancelled', None, None))
@@ -452,7 +452,7 @@ class Acceptance(Base):
         outputs = self.race([
             ('answer', self.args('qa', None, {'reservation': 'r1', 'version': 1, 'path': 'a',
                                                'fingerprint': SHA})),
-            ('cancel', self.args('cto', None, {**self.q(), 'basis': 'отмена'}))])
+            ('cancel', self.args('cto', None, {**self.q(), 'basis': 'cancelled'}))])
         self.assertEqual([code for code, _ in outputs], [0, 0])
         self.expect('cancelled', None, 1, 1, 1)
         answer, = self.question()['answers']
@@ -470,7 +470,7 @@ class Acceptance(Base):
         for task, parent in (('C1', 'P1'), ('C2', 'P2')):
             self.open(task)
             self.cmd('save-continuation', 'cto', parent_run_id=f'run-{parent}',
-                     saved_state='tasks/point.md', waiting_on='место', **self.q(task))
+                     saved_state='tasks/point.md', waiting_on='slot', **self.q(task))
         self.assertEqual((self.status()['places']['used'], self.status()['spent']), (2, 2))
         self.reserve('c1', ok=False, task='C1', parent_run_id='run-P1')
         for parent in ('P1', 'P2'):
@@ -505,12 +505,12 @@ class Acceptance(Base):
         self.open()
         self.to_unknown('r1')
         self.owner_close('r1')
-        self.cmd('late-info', 'cto', reservation='r1', run_id='late-run', evidence='среда')
+        self.cmd('late-info', 'cto', reservation='r1', run_id='late-run', evidence='harness')
         self.assertEqual(self.sql('SELECT run_id FROM attempt'), [('late-run',)])
         self.expect('retry_pending', 'cto', 1, 0, 1)
-        self.cmd('late-info', 'cto', reservation='r1', not_called=True, evidence='среда')
+        self.cmd('late-info', 'cto', reservation='r1', not_called=True, evidence='harness')
         self.expect('retry_pending', 'cto', 1, 0, 1)
-        self.cmd('late-info', 'cto', reservation='r1', alive=True, evidence='среда')
+        self.cmd('late-info', 'cto', reservation='r1', alive=True, evidence='harness')
         self.expect('retry_pending', 'cto', 1, 1, 1)
 
     def test_19_v01_late_answer(self):
@@ -572,7 +572,7 @@ class Acceptance(Base):
         self.expect('cancelled', None, 1, 1, 1)
         self.open('T2')
         self.fail_run('r2', task='T2')
-        self.cmd('close-unanswered', 'cto', basis='хватит', **self.q('T2'))
+        self.cmd('close-unanswered', 'cto', basis='stop here', **self.q('T2'))
         self.expect('closed_unanswered', None, 1, 1, 2, task='T2')
 
     def test_22_empty_or_foreign_base(self):
@@ -593,7 +593,7 @@ class Acceptance(Base):
             'quota_id': 'q', 'actor': 'cto', 'event_id': 'i', 'limit': 2, 'decision_ref': 'D'}))
         self.assertEqual(code, 2)
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
-            consult.main(['status', '--quota-id', 'quota-1'])  # без --db
+            consult.main(['status', '--quota-id', 'quota-1'])  # Missing --db.
 
     def test_23_restart(self):
         self.open()
@@ -611,12 +611,12 @@ class Acceptance(Base):
             if task != 'T1':
                 self.add_task(task)
             self.open(task, route=route, forward=task != 'T1')
-        self.cmd('refuse', 'cto', basis='вне границ', **self.q('T1'))
+        self.cmd('refuse', 'cto', basis='out of scope', **self.q('T1'))
         self.expect('sent_to_architect', 'architect', None, 0, 0, task='T1')
         for task, state, holder in (('T2', 'sent_to_architect', 'architect'),
                                     ('T3', 'answer_at_cto', 'cto')):
             self.cmd('take', 'qa', reservation=task, **self.q(task))
-            self.cmd('refuse', 'qa', basis='нет данных', reservation=task, **self.q(task))
+            self.cmd('refuse', 'qa', basis='no data', reservation=task, **self.q(task))
             self.expect(state, holder, 1, 0, 0, task=task)
         self.cmd('forward', 'cto', **self.q('T3'))
         self.decide('T3')
@@ -625,17 +625,17 @@ class Acceptance(Base):
         self.open()
         self.cmd('reserve', 'cto', event='x', **self.reserve_args('r1'))
         count = self.events()
-        self.no('reserve', 'cto', event='x', **self.reserve_args('r9'))   # подмена данных
-        self.no('reserve', 'qa', event='x', **self.reserve_args('r1'))   # чужая роль
+        self.no('reserve', 'cto', event='x', **self.reserve_args('r9'))   # altered payload
+        self.no('reserve', 'qa', event='x', **self.reserve_args('r1'))   # wrong role
         self.no('confirm', 'architect', reservation='r1', run_id='z', harness='Codex')
         self.no('answer', 'architect', reservation='r1', version=1, path='p', fingerprint=SHA)
         self.no('answer', 'qa', reservation='r1', version=2, path='p', fingerprint=SHA)
         self.no('forward', 'cto', **self.q(version=2))
-        self.no('decide', 'architect', basis='x', **self.q())  # не его ход
+        self.no('decide', 'architect', basis='x', **self.q())  # out of turn
         self.assertEqual(self.events(), count)
         self.expect('taken', 'qa', 1, 1, 1)
-        # действительно старая версия: закрыта, рядом активна новая
-        self.cmd('cancel', 'cto', basis='новая редакция', **self.q())
+        # The old version is closed and a newer version is active.
+        self.cmd('cancel', 'cto', basis='new revision', **self.q())
         self.open(version=2)
         count = self.events()
         self.no('reserve', 'cto', **self.reserve_args('old'))
@@ -658,7 +658,7 @@ class Acceptance(Base):
         self.reserve('a', task='A')
         self.reserve('b', task='B')
         self.reserve('c', ok=False, task='C')
-        self.reserve('c', ok=False, task='C', over_quota='over-D')  # чужой грант
+        self.reserve('c', ok=False, task='C', over_quota='over-D')  # grant belongs to a different task
         self.reserve('c', task='C', over_quota='over-C')
         self.expect('taken', 'qa', 1, 3, 3, task='C')
         self.open('C', 'Q2')
@@ -673,7 +673,7 @@ class Acceptance(Base):
         self.add_task('E', 'false', [line('consult', 'consult', 0)])
         self.open('E')
         before = self.status(now='2030-01-01T00:00:00Z'), self.events()
-        self.reserve('e', ok=False, task='E', reason='x')  # квота: исключение тоже откатывается
+        self.reserve('e', ok=False, task='E', reason='x')  # Hitting the quota rolls back the exception too.
         self.assertEqual((self.status(now='2030-01-01T00:00:00Z'), self.events()), before)
         self.confirm('A', 'same')
         self.no('confirm', 'cto', reservation='B', run_id='same', harness='Codex')
@@ -698,7 +698,7 @@ class Acceptance(Base):
         self.open('T3')
         self.to_unknown('r3', task='T3')
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
-            self.cmd('release', 'cto', reservation='r3')  # без доказательства
+            self.cmd('release', 'cto', reservation='r3')  # Missing evidence.
         self.release('r3')
         self.expect('sent_to_qa', 'qa', None, 0, 1, task='T3')
 
@@ -706,7 +706,7 @@ class Acceptance(Base):
         self.open()
         self.to_unknown('r1')
         self.owner_close('r1')
-        self.cmd('late-info', 'cto', reservation='r1', alive=True, evidence='жив')
+        self.cmd('late-info', 'cto', reservation='r1', alive=True, evidence='alive')
 
     def test_31_qs2_alive_closed_unknown(self):
         self.closed_alive()
@@ -729,7 +729,7 @@ class Acceptance(Base):
         self.to_unknown('r1')
         self.owner_close('r1')
         self.no('grant-retry', 'cto', permission='p', attempt=2, decision_ref='D', **self.q())
-        self.reserve('r2', ok=False, decision_ref='ссылка CTO')
+        self.reserve('r2', ok=False, decision_ref='CTO reference')
         self.grant(2)
         self.reserve('r2', permission='perm')
         returned = self.release('r2')['permission_returned']
@@ -747,13 +747,13 @@ class Acceptance(Base):
         self.no('open', 'architect', root_task='T1', route='via_cto', question_path='q',
                 **self.q(version=2))
         self.fail_run('r2', decision_ref='D')
-        self.cmd('cancel', 'cto', basis='новая редакция', **self.q())
+        self.cmd('cancel', 'cto', basis='new revision', **self.q())
         self.open(version=2)
         self.reserve('r3', ok=False, version=2, decision_ref='D')
         self.grant(3, version=2)
         self.reserve('r3', version=2, permission='perm')
         self.expect('taken', 'qa', 3, 1, 3, version=2)
-        # после closed_unknown новая версия тоже подчиняется правилам повтора
+        # After closed_unknown the retry rules still apply to the new version.
         self.add_task('T2')
         self.open('T2')
         self.to_unknown('u', task='T2')
@@ -776,7 +776,7 @@ class Acceptance(Base):
         self.assertEqual(self.question(version=2)['retry_count'], 0)
 
     def end_session(self, rid, outcome, actor='qa', **args):
-        args.setdefault('evidence', 'подтверждение')
+        args.setdefault('evidence', 'confirmation')
         return self.cmd('end-session', actor, reservation=rid, outcome=outcome, **args)
 
     def test_34c_empty_session_does_not_erase_failure(self):
@@ -784,14 +784,14 @@ class Acceptance(Base):
         self.fail_run('r1')
         self.cmd('cancel', 'cto', basis='x', **self.q())
         self.open(version=2)
-        self.no('take', 'qa', reservation='s', **self.q(version=2))  # это повтор
+        self.no('take', 'qa', reservation='s', **self.q(version=2))  # This is a retry.
         self.cmd('take', 'qa', reservation='s', decision_ref='D', **self.q(version=2))
-        self.end_session('s', 'answer')  # ответ так и не опубликован
+        self.end_session('s', 'answer')  # No answer was ever published.
         self.cmd('cancel', 'cto', basis='x', **self.q(version=2))
         self.open(version=3)
         self.reserve('r3', ok=False, version=3)
-        # повтор истрачен сессией , конец без ответа решает владелец
-        self.assertIn('нужно разрешение владельца',
+        # The session used the retry. The owner decides what to do after no answer.
+        self.assertIn('owner permission required',
                       self.reserve('r3', ok=False, version=3, decision_ref='D')['error'])
         self.grant(3, version=3)
         self.reserve('r3', version=3, permission='perm')
@@ -820,9 +820,9 @@ class Acceptance(Base):
         self.cmd('cancel', 'cto', basis='x', **self.q())
         self.open(version=2)
         self.reserve('r2', ok=False, version=2, decision_ref='D')
-        self.owner_close('s1')  # до закрытия владельцем попытка не завершена
+        self.owner_close('s1')  # The attempt remains unfinished until the owner closes it.
         self.expect('cancelled', None, 1, 0, 0)
-        self.assertIn('нужно разрешение владельца',
+        self.assertIn('owner permission required',
                       self.reserve('r2', ok=False, version=2, decision_ref='D')['error'])
         self.grant(2, version=2)
         self.reserve('r2', version=2, permission='perm')
@@ -885,7 +885,7 @@ class Acceptance(Base):
         self.no('release', 'cto', reservation='r3', evidence='x')
 
     def late_start(self, rid, **args):
-        return self.cmd('late-info', 'cto', reservation=rid, found_start=True, evidence='старт',
+        return self.cmd('late-info', 'cto', reservation=rid, found_start=True, evidence='started',
                         **args)
 
     def test_39_late_info_for_released(self):
@@ -947,21 +947,21 @@ class Acceptance(Base):
 
 
 class Review(Base):
-    """Дефекты, найденные на code review: каждый тест падал до исправления."""
+    """Regression tests for code review findings. Each failed before its fix."""
 
     def test_owner_permission_survives_later_failure(self):
-        # неизвестный исход, затем сбой открытой сессии: повтор всё равно решает владелец
+        # The owner still decides after an unknown outcome followed by an open session failure.
         self.open()
         self.to_unknown('r1')
         self.owner_close('r1')
         self.cmd('cancel', 'cto', basis='x', **self.q())
         self.open(version=2)
-        self.no('take', 'qa', reservation='s', decision_ref='ссылка CTO', **self.q(version=2))
+        self.no('take', 'qa', reservation='s', decision_ref='CTO reference', **self.q(version=2))
         self.grant(2, 'for-take', version=2)
         self.cmd('take', 'qa', reservation='s', permission='for-take', **self.q(version=2))
         self.cmd('end-session', 'qa', reservation='s', outcome='failure', evidence='e')
         self.expect('retry_pending', 'cto', 2, 0, 1, version=2)
-        self.reserve('r3', ok=False, version=2, decision_ref='ссылка CTO')
+        self.reserve('r3', ok=False, version=2, decision_ref='CTO reference')
         self.reserve('r3', ok=False, version=2, permission='for-take')
         self.grant(3, version=2)
         self.reserve('r3', version=2, permission='perm')
@@ -973,13 +973,13 @@ class Review(Base):
         self.cmd('end-session', 'qa', reservation='s1', outcome='unknown', evidence='e')
         self.cmd('cancel', 'cto', basis='x', **self.q())
         self.open(version=2)
-        self.no('take', 'qa', reservation='s2', **self.q(version=2))  # s1 не завершена
+        self.no('take', 'qa', reservation='s2', **self.q(version=2))  # s1 is unfinished.
         self.owner_close('s1')
-        self.no('take', 'qa', reservation='s2', decision_ref='ссылка CTO', **self.q(version=2))
+        self.no('take', 'qa', reservation='s2', decision_ref='CTO reference', **self.q(version=2))
         self.grant(2, version=2)
         self.cmd('take', 'qa', reservation='s2', permission='perm', **self.q(version=2))
         self.cmd('end-session', 'qa', reservation='s2', outcome='failure', evidence='e')
-        self.reserve('r3', ok=False, version=2, decision_ref='ссылка CTO')
+        self.reserve('r3', ok=False, version=2, decision_ref='CTO reference')
         self.expect('retry_pending', 'cto', 2, 0, 0, version=2)
 
     def test_owner_permission_after_late_start(self):
@@ -991,11 +991,11 @@ class Review(Base):
         self.cmd('late-info', 'cto', reservation='r1', found_start=True, evidence='e')
         self.owner_close('r1')
         self.finish('r2')
-        self.reserve('r3', ok=False, decision_ref='ссылка CTO')
+        self.reserve('r3', ok=False, decision_ref='CTO reference')
         self.expect('retry_pending', 'cto', 2, 0, 2)
 
     def test_budget_line_needs_real_id(self):
-        # id null не считался расходом: count=1 пропускал любое число запусков
+        # A null ID bypassed accounting and allowed unlimited runs with count=1.
         good = json.loads(line('x', 'consult', 1))
         for broken in ({'id': None}, {'id': 1}, {'id': ['x']}, {'id': ''}, {'purpose': None},
                        {'model': ['sol']}):
@@ -1011,9 +1011,9 @@ class Review(Base):
             self.open(task)
             self.reserve(rid, task=task)
         self.answer('r1')
-        self.cmd('refuse', 'qa', basis='нет данных', reservation='r2', **self.q('T2'))
+        self.cmd('refuse', 'qa', basis='no data', reservation='r2', **self.q('T2'))
         for rid in ('r1', 'r2'):
-            self.no('release', 'cto', reservation=rid, evidence='вызова нет')
+            self.no('release', 'cto', reservation=rid, evidence='no call')
         self.assertEqual((self.status()['places']['used'], self.status()['spent']), (2, 2))
 
     def test_answer_for_released_reports_owner(self):
@@ -1028,7 +1028,7 @@ class Review(Base):
     def test_decide_does_not_apply_unrouted_late_answer(self):
         self.open(route='direct')
         self.cmd('take', 'qa', reservation='s', **self.q())
-        self.cmd('refuse', 'qa', basis='нет данных', reservation='s', **self.q())
+        self.cmd('refuse', 'qa', basis='no data', reservation='s', **self.q())
         self.assertTrue(self.answer('s')['late'])
         self.decide()
         self.assertEqual(self.question()['answers'][0]['applied'], 0)
@@ -1038,9 +1038,9 @@ class Review(Base):
         self.fail_run('r1')
         self.reserve('r2', decision_ref='D')
         for reservation in ('r1', None):
-            self.no('refuse', 'qa', basis='поздно', reservation=reservation, **self.q())
+            self.no('refuse', 'qa', basis='too late', reservation=reservation, **self.q())
         self.expect('taken', 'qa', 2, 1, 2)
-        self.cmd('refuse', 'qa', basis='нет данных', reservation='r2', **self.q())
+        self.cmd('refuse', 'qa', basis='no data', reservation='r2', **self.q())
         self.expect('answer_at_cto', 'cto', 2, 1, 2)
 
     def test_clarification_after_routed_late_answer(self):
@@ -1058,12 +1058,12 @@ class Review(Base):
         self.decide()
         self.assertEqual([a['applied'] for a in self.question()['answers']], [1, 0])
         self.open(version=2)
-        # второй поздний ответ (r2) никто не разбирал, вызов ждёт разбора
-        self.assertIn('неразобранный поздний ответ', self.reserve('r3', ok=False, version=2)['error'])
+        # The next call must wait for review of the second late answer (r2).
+        self.assertIn('unreviewed late answer', self.reserve('r3', ok=False, version=2)['error'])
         self.cmd('route-late-answer', 'cto', attempt=2, **self.q())
         for actor in ('cto', 'architect'):
             self.cmd('review-late', actor, attempt=2, verdict='rejected', basis='b', **self.q())
-        self.reserve('r3', version=2)  # уточнение после ответа, не повтор
+        self.reserve('r3', version=2)  # Follow-up after an answer.
         self.expect('taken', 'qa', 3, 1, 3, version=2)
 
     def test_late_start_reports_exceeded_grant(self):
@@ -1092,7 +1092,7 @@ class Review(Base):
         self.assertEqual(self.events(), count)
 
     def test_output_survives_terminal_encoding(self):
-        arguments = argv(self.db, 'status', {'quota_id': 'чужая'})
+        arguments = argv(self.db, 'status', {'quota_id': 'other'})
         done = subprocess.run([sys.executable, '-B', consult.__file__, *arguments],
                               capture_output=True, timeout=30,
                               env={**os.environ, 'PYTHONIOENCODING': 'ascii'})
@@ -1106,26 +1106,26 @@ class Review(Base):
         self.assertEqual((code, path.exists()), (2, False))
 
     def test_history_keeps_overwritten_fields(self):
-        # attempt хранит последнее доказательство, прежние остаются в событиях
+        # The attempt holds the latest evidence. Earlier evidence stays in the events.
         self.open()
         self.fail_run('r1')
         self.reserve('r2', decision_ref='D-retry')
         self.cmd('mark-unknown', 'cto', reservation='r2')
         self.owner_close('r2')
-        self.cmd('late-info', 'cto', reservation='r2', not_called=True, evidence='новое')
+        self.cmd('late-info', 'cto', reservation='r2', not_called=True, evidence='new evidence')
         history = {command: json.loads(payload) for command, payload in self.sql(
             "SELECT command, payload FROM event WHERE reservation_id='r2'")}
         self.assertEqual(history['reserve']['decision_ref'], 'D-retry')
-        self.assertEqual(history['owner-close']['basis'], 'нет итога среды')
+        self.assertEqual(history['owner-close']['basis'], 'no outcome from the harness')
 
 
 class Guards(Base):
 
 
-    CHILDREN = 'не подтверждён конец всех дочерних запусков'
+    CHILDREN = 'cannot confirm that all child runs have ended'
 
     def denied(self, reason, command, actor, **args):
-        """Отказ именно по этой причине, база не изменилась."""
+        """Check the precise refusal reason and verify that the database is unchanged."""
         def snapshot():
             return self.status(now='2030-01-01T00:00:00Z'), self.events()
 
@@ -1142,14 +1142,14 @@ class Guards(Base):
                         'reservation_id=?', rid)[0]
 
     def closed_with_run_id(self, alive):
-        """r1 с известным run-r1 закрыта владельцем."""
+        """The owner closed r1 with a known run ID of run-r1."""
         self.open()
         self.reserve('r1')
         self.confirm('r1')
         self.cmd('mark-unknown', 'cto', reservation='r1')
         self.owner_close('r1')
         if alive:
-            self.cmd('late-info', 'cto', reservation='r1', alive=True, evidence='жив')
+            self.cmd('late-info', 'cto', reservation='r1', alive=True, evidence='alive')
 
     def test_finish_needs_children_flag_without_children(self):
         self.open()
@@ -1169,7 +1169,7 @@ class Guards(Base):
 
     def test_confirm_end_needs_children_flag_without_children(self):
         self.closed_with_run_id(alive=True)
-        self.denied(self.CHILDREN, 'confirm-end', 'cto', reservation='r1', evidence='конец')
+        self.denied(self.CHILDREN, 'confirm-end', 'cto', reservation='r1', evidence='ended')
         self.assertEqual(self.attempt('r1'), ('closed_unknown', None, 1, 0))
         self.expect('retry_pending', 'cto', 1, 1, 1)
         self.confirm_end('r1')
@@ -1189,7 +1189,7 @@ class Guards(Base):
                 step()
                 self.assertEqual(self.attempt('child')[0], state)
                 self.denied(self.CHILDREN, 'confirm-end', 'cto', reservation='r1',
-                            evidence='конец', children_confirmed=True)
+                            evidence='ended', children_confirmed=True)
                 self.assertEqual(self.attempt('r1'), ('closed_unknown', None, 1, 0))
                 self.expect('retry_pending', 'cto', 1, 2, 2)
         self.finish('child', 'completed')
@@ -1205,12 +1205,12 @@ class Guards(Base):
         self.open('T2')
         self.to_unknown('child', task='T2', parent_run_id='run-r1')
         self.owner_close('child')
-        # место дочерней свободно, но конец процесса не подтверждён
+        # The child slot is free, but the process may still be running.
         self.assertEqual(self.attempt('child'), ('closed_unknown', None, 0, 0))
         self.denied(self.CHILDREN, 'finish', 'cto', **self.finish_args('r1'))
         self.assertEqual(self.attempt('r1'), ('started', None, 0, 0))
         self.expect('taken', 'qa', 1, 1, 2)
-        self.cmd('late-info', 'cto', reservation='child', alive=True, evidence='жив')
+        self.cmd('late-info', 'cto', reservation='child', alive=True, evidence='alive')
         self.denied(self.CHILDREN, 'finish', 'cto', **self.finish_args('r1'))
         self.expect('taken', 'qa', 1, 2, 2)
         self.confirm_end('child')
@@ -1218,7 +1218,7 @@ class Guards(Base):
         self.expect('retry_pending', 'cto', 1, 0, 2)
 
     def test_permission_of_another_question(self):
-        # разрешения на тот же номер 2, отличается ровно одна часть ключа вопроса
+        # All permissions cover attempt 2 and differ in one part of the question key.
         self.cmd('add-task', 'cto', project='P2', root_task='R2', plan_version=1, involved='true',
                  line=self.lines)
         keys = {'question': self.q(qid='Q2'), 'task': self.q('T-other'),
@@ -1235,7 +1235,7 @@ class Guards(Base):
             self.cmd('grant-retry', 'owner', permission=part, attempt=2, decision_ref='D', **key)
         for part in keys:
             with self.subTest(part):
-                self.denied('разрешение выдано на другой вопрос', 'reserve', 'cto',
+                self.denied('permission is for a different question', 'reserve', 'cto',
                             **self.reserve_args('r2', permission=part))
         self.assertEqual(self.sql('SELECT DISTINCT used_by FROM retry_permission'), [(None,)])
         q, s = self.sql("SELECT state, holder, attempt FROM question WHERE project_id='P' AND "
@@ -1250,9 +1250,9 @@ class Guards(Base):
         self.open()
         self.fail_run('r1')
         self.grant(2, 'old')
-        # первый повтор разрешения не расходует, номер 2 занят
+        # The first retry takes number 2 and leaves the permission unused.
         self.fail_run('r2', decision_ref='D')
-        self.denied('номер попытки', 'reserve', 'cto',
+        self.denied('attempt number', 'reserve', 'cto',
                     **self.reserve_args('r3', permission='old'))
         self.expect('retry_pending', 'cto', 2, 0, 2)
         self.grant(3, 'new')
@@ -1267,7 +1267,7 @@ class Guards(Base):
         self.owner_close('r1')
         for number in (1, 3):
             with self.subTest(number):
-                self.denied('следующий номер попытки: 2', 'grant-retry', 'owner', permission='p',
+                self.denied('next attempt number: 2', 'grant-retry', 'owner', permission='p',
                             attempt=number, decision_ref='D', **self.q())
         self.assertEqual(self.sql('SELECT COUNT(*) FROM retry_permission'), [(0,)])
         self.expect('retry_pending', 'cto', 1, 0, 1)
@@ -1276,7 +1276,7 @@ class Guards(Base):
                          [('Q', 2, None)])
 
     def finished_without_answer(self, outcome, attempt, places):
-        """Итог без сбоя и ответа: меняется только попытка, та же версия вызова не даёт."""
+        """Ending without an answer or failure only changes the attempt. This version cannot start another call."""
         self.open()
         self.reserve('r1')
         self.confirm('r1')
@@ -1284,19 +1284,19 @@ class Guards(Base):
         self.assertEqual(self.attempt('r1'), attempt)
         self.expect('taken', 'qa', 1, places, 1)
         self.assertIsNone(self.question()['retry_basis'])
-        self.denied('reserve из taken', 'reserve', 'cto',
+        self.denied('reserve from taken', 'reserve', 'cto',
                     **self.reserve_args('r2', decision_ref='D'))
 
     def test_finish_undetermined_needs_owner(self):
-        # попытка unknown, место удерживается до решения владельца
+        # An unknown attempt holds its slot until the owner decides.
         self.finished_without_answer('undetermined', ('unknown', 'undetermined', 0, 0), 1)
         self.cmd('cancel', 'cto', basis='x', **self.q())
         self.open(version=2)
-        self.denied('прежняя попытка вопроса не завершена', 'reserve', 'cto',
-                    **self.reserve_args('r2', version=2, decision_ref='ссылка CTO'))
+        self.denied('previous attempt for this question is unfinished', 'reserve', 'cto',
+                    **self.reserve_args('r2', version=2, decision_ref='CTO reference'))
         self.owner_close('r1')
-        self.denied('нужно разрешение владельца', 'reserve', 'cto',
-                    **self.reserve_args('r2', version=2, decision_ref='ссылка CTO'))
+        self.denied('owner permission required', 'reserve', 'cto',
+                    **self.reserve_args('r2', version=2, decision_ref='CTO reference'))
         self.expect('sent_to_qa', 'qa', None, 0, 1, version=2)
         self.grant(2, version=2)
         self.reserve('r2', version=2, permission='perm')
@@ -1305,9 +1305,9 @@ class Guards(Base):
     def test_finish_cancelled_is_not_a_failure(self):
         self.finished_without_answer('cancelled', ('finished', 'cancelled', 0, 1), 0)
         self.cmd('cancel', 'cto', basis='x', **self.q())
-        self.open(version=2)  # и в новой версии решает владелец
-        self.denied('нужно разрешение владельца', 'reserve', 'cto',
-                    **self.reserve_args('r2', version=2, decision_ref='ссылка CTO'))
+        self.open(version=2)  # The owner decides for the new version too.
+        self.denied('owner permission required', 'reserve', 'cto',
+                    **self.reserve_args('r2', version=2, decision_ref='CTO reference'))
         self.expect('sent_to_qa', 'qa', None, 0, 1, version=2)
         self.grant(2, version=2)
         self.reserve('r2', version=2, permission='perm')

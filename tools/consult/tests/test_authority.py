@@ -1,4 +1,4 @@
-"""Синтетические проверки локального журнала."""
+"""Synthetic tests for the local consultation log."""
 from pathlib import Path
 import sys
 import unittest
@@ -6,7 +6,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_consult import Base, RUN  # noqa: E402
 
-NO_RIGHTS = 'нет полномочий: '
+NO_RIGHTS = 'unauthorized: '
 
 
 class Authority(Base):
@@ -26,7 +26,7 @@ class Authority(Base):
         self.confirm(rid)
         self.finish(rid)
 
-    # --- чужая роль ---
+    # --- Wrong role ---
 
     def test_forward_other_role(self):
         self.open(forward=False)
@@ -77,12 +77,12 @@ class Authority(Base):
         self.cmd('close-unanswered', 'owner', basis='x', **self.q())
         self.expect('closed_unanswered', None, 1, 0, 1)
 
-    # --- переходы не из своего состояния ---
+    # --- Transitions from invalid states ---
 
     def test_close_unanswered_only_from_retry_pending(self):
         self.open()
         self.reserve('r1')
-        self.denied('только из retry_pending', 'close-unanswered', 'owner', basis='x', **self.q())
+        self.denied('only from retry_pending', 'close-unanswered', 'owner', basis='x', **self.q())
         self.expect('taken', 'qa', 1, 1, 1)
         self.confirm('r1')
         self.finish('r1')
@@ -92,7 +92,7 @@ class Authority(Base):
         self.open()
         self.reserve('r1')
         self.release('r1')
-        self.answer('r1')  # поздний ответ по released, вопрос в sent_to_qa
+        self.answer('r1')  # Late answer after release while the question is in sent_to_qa.
         self.expect('sent_to_qa', 'qa', None, 0, 0)
         self.assertEqual(self.sql('SELECT late, routed FROM answer'), [(1, 0)])
 
@@ -114,23 +114,23 @@ class Authority(Base):
     def test_route_late_answer_needs_unrouted_answer(self):
         self.open()
         self.failed_run('r1')
-        self.denied('нет неразобранного позднего ответа', 'route-late-answer', 'cto',
+        self.denied('no unreviewed late answer', 'route-late-answer', 'cto',
                     attempt=1, **self.q())
         self.answer('r1')
-        self.denied('нет неразобранного позднего ответа', 'route-late-answer', 'cto',
+        self.denied('no unreviewed late answer', 'route-late-answer', 'cto',
                     attempt=2, **self.q())
         self.cmd('route-late-answer', 'cto', attempt=1, **self.q())
         self.expect('answer_at_cto', 'cto', 1, 0, 1)
-        self.denied('нет неразобранного позднего ответа', 'route-late-answer', 'cto',
+        self.denied('no unreviewed late answer', 'route-late-answer', 'cto',
                     attempt=1, **self.q())
 
-    # --- план и вовлечённость ---
+    # --- Plan and owner involvement ---
 
     def test_stale_plan_version(self):
         self.open()
         for version in (0, 2):
             with self.subTest(version):
-                self.denied('устаревшая plan_version', 'reserve', 'cto',
+                self.denied('stale plan_version', 'reserve', 'cto',
                             **self.reserve_args('r1', plan_version=version))
         self.expect('sent_to_qa', 'qa', None, 0, 0)
         self.reserve('r1')
@@ -140,14 +140,14 @@ class Authority(Base):
         self.open()
         self.cmd('set-budget', 'owner', root_task='T1', plan_version=2, decision_ref='D',
                  line=self.lines)
-        self.denied('устаревшая plan_version', 'reserve', 'cto',
+        self.denied('stale plan_version', 'reserve', 'cto',
                     **self.reserve_args('r1', plan_version=1))
         self.reserve('r1', plan_version=2)
 
     def test_set_budget_needs_new_version(self):
         for version in (0, 1):
             with self.subTest(version):
-                self.denied('нужна новая plan_version', 'set-budget', 'owner', root_task='T1',
+                self.denied('a newer plan_version is required', 'set-budget', 'owner', root_task='T1',
                             plan_version=version, decision_ref='D',
                             line=[self.lines[0].replace('"count": 5', '"count": 9')])
         self.assertEqual(self.status()['budget'][0]['count'], 5)
@@ -164,9 +164,9 @@ class Authority(Base):
                  line=self.lines)
 
     def test_involved_unknown_alone_blocks_reserve(self):
-        self.add_task('U', 'unknown')  # бюджет полный: другой причины отказа нет
+        self.add_task('U', 'unknown')  # The full budget is available to rule out other reasons for refusal.
         self.open('U')
-        self.denied('вовлечённость владельца неизвестна', 'reserve', 'cto',
+        self.denied('owner involvement is unknown', 'reserve', 'cto',
                     **self.reserve_args('u', task='U'))
         self.expect('sent_to_qa', 'qa', None, 0, 0, task='U')
         self.cmd('set-budget', 'owner', root_task='U', plan_version=2, involved='true',
@@ -176,20 +176,20 @@ class Authority(Base):
 
     def test_budget_pair_is_checked_while_budget_remains(self):
         self.open()
-        for name, value in (('model', 'другая'), ('effort', 'high'), ('harness', 'Cursor'),
+        for name, value in (('model', 'different'), ('effort', 'high'), ('harness', 'Cursor'),
                             ('avatar', 'architect')):
             with self.subTest(name):
-                self.denied('с этой парой', 'reserve', 'cto',
+                self.denied('with this configuration', 'reserve', 'cto',
                             **self.reserve_args('r1', **{name: value}))
         self.expect('sent_to_qa', 'qa', None, 0, 0)
         self.reserve('r1', **RUN)
 
-    # --- среда и run_id ---
+    # --- Harness and run_id ---
 
     def test_confirm_other_harness(self):
         self.open()
         self.reserve('r1')
-        self.denied('среда не совпадает с заявкой', 'confirm', 'cto', reservation='r1',
+        self.denied('harness differs from the reservation', 'confirm', 'cto', reservation='r1',
                     run_id='run-r1', harness='Cursor')
         self.assertEqual(self.sql('SELECT state, run_id FROM attempt'), [('reserved', None)])
         self.confirm('r1')
@@ -200,7 +200,7 @@ class Authority(Base):
         self.reserve('r1')
         self.confirm('r1')
         self.cmd('mark-unknown', 'cto', reservation='r1')
-        self.denied('другой run_id уже записан', 'confirm', 'cto', reservation='r1',
+        self.denied('a different run_id is already on record', 'confirm', 'cto', reservation='r1',
                     run_id='run-other', harness='Codex')
         self.confirm('r1')
 
@@ -208,17 +208,17 @@ class Authority(Base):
         self.open()
         self.reserve('r1')
         self.confirm('r1')
-        self.denied('чужой run_id', 'finish', 'cto', reservation='r1', outcome='technical_failure',
+        self.denied('run_id mismatch', 'finish', 'cto', reservation='r1', outcome='technical_failure',
                     evidence='ev', run_id='run-other', children_confirmed=True)
         self.assertEqual(self.sql('SELECT state, outcome FROM attempt'), [('started', None)])
         self.expect('taken', 'qa', 1, 1, 1)
         self.finish('r1', run_id='run-r1')
         self.expect('retry_pending', 'cto', 1, 0, 1)
 
-    # --- роль qa при открытой сессии ---
+    # --- QA in an open session ---
 
     def closed_run_with_second_version(self):
-        """r1 закрыта владельцем; версия 1 отменена, у версии 2 открыта сессия s1."""
+        """The owner closed r1. Version 1 was cancelled and version 2 has an open session s1."""
         self.open()
         self.to_unknown('r1')
         self.owner_close('r1')
@@ -230,7 +230,7 @@ class Authority(Base):
         self.denied(NO_RIGHTS + 'qa', 'set-check', 'qa', interval=5, **self.q())
         self.cmd('cancel', 'cto', basis='x', **self.q())
         self.open(version=2)
-        self.denied('нужно разрешение владельца', 'take', 'qa', reservation='s1',
+        self.denied('owner permission required', 'take', 'qa', reservation='s1',
                     **self.q(version=2))
         self.grant(2, version=2)
         self.cmd('take', 'qa', reservation='s1', permission='perm', **self.q(version=2))
@@ -241,7 +241,7 @@ class Authority(Base):
 
     def test_qa_confirm_end_only_with_open_session(self):
         self.closed_run_with_second_version()
-        self.cmd('late-info', 'cto', reservation='r1', alive=True, evidence='жив')
+        self.cmd('late-info', 'cto', reservation='r1', alive=True, evidence='alive')
         self.denied(NO_RIGHTS + 'qa', 'confirm-end', 'qa', reservation='r1', evidence='e',
                     children_confirmed=True)
         self.assertEqual(self.sql('SELECT alive, end_confirmed FROM attempt'), [(1, 0)])
@@ -250,11 +250,11 @@ class Authority(Base):
         self.closed_run_with_second_version()
         self.cmd('cancel', 'cto', basis='x', **self.q())
         self.open(version=2)
-        self.denied('нужно разрешение владельца', 'take', 'qa', reservation='s1',
+        self.denied('owner permission required', 'take', 'qa', reservation='s1',
                     **self.q(version=2))
         self.grant(2, version=2)
         self.cmd('take', 'qa', reservation='s1', permission='perm', **self.q(version=2))
-        self.cmd('late-info', 'qa', reservation='r1', alive=True, evidence='жив')
+        self.cmd('late-info', 'qa', reservation='r1', alive=True, evidence='alive')
         self.cmd('confirm-end', 'qa', reservation='r1', evidence='e', children_confirmed=True)
         self.assertEqual(self.sql("SELECT alive, end_confirmed FROM attempt WHERE kind='run'"),
                          [(0, 1)])
@@ -264,14 +264,14 @@ class Authority(Base):
     def test_open_conflicts(self):
         self.add_task('T2')
         self.open()
-        self.denied('прежняя версия ещё активна', 'open', 'architect', root_task='T1',
+        self.denied('previous version is still active', 'open', 'architect', root_task='T1',
                     route='via_cto', question_path='q', **self.q(version=2))
         self.cmd('cancel', 'cto', basis='x', **self.q())
-        self.denied('версия не новее прежней', 'open', 'architect', root_task='T1',
+        self.denied('version must be newer than the previous version', 'open', 'architect', root_task='T1',
                     route='via_cto', question_path='q', **self.q(version=1))
-        self.denied('другая корневая задача', 'open', 'architect', root_task='T2',
+        self.denied('root task mismatch', 'open', 'architect', root_task='T2',
                     route='via_cto', question_path='q', **self.q(version=2))
-        self.denied('чужой проект', 'open', 'architect', root_task='T1', route='via_cto',
+        self.denied('project mismatch', 'open', 'architect', root_task='T1', route='via_cto',
                     question_path='q', **{**self.q(version=2), 'project': 'X'})
         for actor in ('qa', 'owner'):
             self.denied(NO_RIGHTS + actor, 'open', actor, root_task='T1', route='via_cto',

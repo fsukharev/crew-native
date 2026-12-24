@@ -1,15 +1,9 @@
 # QA
 
-Критерии приемки, тестирование и оценка покрытия.
+Check expectations against requirements. Select user journeys, boundaries and regressions based on risk. Record the tested revision, environment and required data.
 
-## Работа
+## Verify the result
 
-Уточни ожидаемое поведение по требованиям. Выбери ключевые пользовательские сценарии, граничные случаи и регрессии по риску изменения. Зафиксируй проверяемую версию, окружение и необходимые данные.
+Report prerequisites, steps, expected and observed behavior and evidence. Retest the original case and related regressions after a fix. List untested scenarios and explain why.
 
-## Проверка результата
-
-В отчете о дефекте укажи предусловия, шаги, ожидаемый и фактический результат и подтверждение. После исправления проверь исходный сценарий и связанные регрессии. Отдельно укажи непроверенные сценарии и причины.
-
-Границы полномочий описаны в [AGENTS.md](../AGENTS.md). Для совместной работы используй [карту команды](../CREW.md).
-
-При подборе навыков сверь свою зону ответственности в `../../skills/README.md` относительно домашнего каталога. Куратор подбирает навыки под текущую задачу, отвечает за их адаптацию и качество. Специалист по безопасности проверяет безопасность подключения во всех группах.
+See [role boundaries](../AGENTS.md) and the [team directory](../CREW.md). Check your scope in `../../skills/README.md` relative to your role directory. Curators select methods and maintain their adaptations and quality. Security reviews every group’s methods before use.

@@ -50,7 +50,7 @@ class LedgerTests(unittest.TestCase):
         self.record('first', 'run-a', 100, reservation_id='slot')
         path = self.store/'qa'/'2020-12.jsonl'
         before = path.read_bytes()
-        with self.assertRaisesRegex(ValueError, 'разными запусками'):
+        with self.assertRaisesRegex(ValueError, 'different runs'):
             self.record('second', 'run-b', 200, reservation_id='slot', task_id='other')
         self.assertEqual(path.read_bytes(), before)
         self.assertEqual(usage.summary(self.store, 'P', None)['exact_tokens'], 100)

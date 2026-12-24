@@ -1,52 +1,50 @@
-# Ревизия агента — ГГГГ-ММ-ДД
+# Role audit — YYYY-MM-DD
 
-Заполни в своем журнале. Ссылки указывай относительно места хранения отчета.
-Замени многоточия результатами. Для пропущенной проверки укажи причину.
+Complete in your journal. Use links relative to the saved report. Replace placeholders with results and explain skipped checks.
 
-- ID задачи и ссылка на запись — …
-- Область и исходное состояние, включая незавершенные правки — …
-- План и критерий готовности — …
-- Где хранится закрытая копия и как восстановить изменения — …
+- Task ID and entry link — …
+- Scope and baseline, including work in progress — …
+- Plan and completion criteria — …
+- Private snapshot location and restoration steps — …
 
-## До и после
+## Before and after
 
-| Показатель | До | После |
+| Measure | Before | After |
 | --- | ---: | ---: |
-| Стартовые файлы, байт | … | … |
-| Активная память с индексами, байт | … | … |
-| Активные файлы, шт. | … | … |
-| Из них свыше 15 КиБ | … | … |
-| Ошибки / предупреждения проверки | … | … |
-| Верные ответы / проверенные вопросы | … | … |
+| Startup files in bytes | … | … |
+| Active memory including indexes in bytes | … | … |
+| Active files | … | … |
+| Files over 15 KiB | … | … |
+| Errors / warnings | … | … |
+| Correct answers / questions checked | … | … |
 
-## Контрольные вопросы
+## Control questions
 
-До правок заполни первые две колонки и исходный результат.
-Для каждого ответа укажи найденную карточку и раздел, зафиксируй пропуски.
+Fill in the first two columns and baseline before editing. Record the card, section and omissions for each answer.
 
-| Вопрос или действие | Ожидаемый ответ и источник | До | После |
+| Question or action | Expected answer and source | Before | After |
 | --- | --- | --- | --- |
-| Что разрешено только при определенном условии? | … | … | … |
-| Какое решение заменено и где действует новое? | … | … | … |
-| Что еще открыто по ID задачи? | … | … | … |
-| Какая попытка дорого обошлась и когда урок применим? | … | … | … |
-| Как найти прежнее решение в истории? | … | … | … |
-| Что покажет запрос без совпадений? | … | … | … |
+| What requires a specific condition? | … | … | … |
+| Which decision changed and where does its replacement apply? | … | … | … |
+| What remains open for this task ID? | … | … | … |
+| Which attempt was costly and when does the lesson apply? | … | … | … |
+| How can you find a previous decision in history? | … | … | … |
+| What does a search with no matches return? | … | … | … |
 
-## Решения и архив
+## Decisions and archive
 
-| Тема | Что изменено и почему | Источник и дата | Что осталось проверить |
+| Topic | Change and reason | Source and date | Remaining checks |
 | --- | --- | --- | --- |
 | … | … | … | … |
 
-| Исходный путь | Снимок или commit | SHA-256 до правки | Ссылка на историю | Восстановление |
+| Original path | Snapshot or commit | Original SHA-256 | History link | Restoration |
 | --- | --- | --- | --- | --- |
 | … | … | … | … | … |
 
-## Итог
+## Result
 
-- Проверено файлов … из …, пропущено и почему — …
-- Восстановлено с совпадающим хешем … из …
-- Сохранность идентичности, границ, исключений, ID и чужих правок — …
-- Потерянные при сокращении условия и результат повторной проверки — …
-- Статус, ограничения и следующий шаг — …
+- Files checked / total, omissions and reasons — …
+- Restored with matching hash / total — …
+- Preservation of identity, boundaries, exceptions, IDs and other edits — …
+- Conditions lost during shortening and retest results — …
+- Status, limits and next step — …

@@ -1,9 +1,9 @@
-# Скопировать в tasks/<task_id>/plan.yaml внутри разрешённого каталога проекта.
-# null означает «не определено». Это не согласие и не нулевой бюджет.
+# Copy to tasks/<task_id>/plan.yaml in the authorized project directory.
+# null means undecided. It implies neither consent nor a zero budget.
 project_id: null
 task_id: null
 version: 1
-due_at: null           # срок задачи, время с часовым поясом
+due_at: null           # include time zone
 goal: null
 criteria: []
 management: null       # centralized | decentralized | hybrid
@@ -15,24 +15,24 @@ lead_basis: null
 dependency_owner: null
 acceptor: null
 plan_decision: null
-access: []             # разрешённые участники, пути и операции
+access: []             # permitted participants, paths and operations
 budget:
-  planned: []          # id, цель, число запусков, аватар, среда, модель, effort
-  reserves: []         # те же поля и условие применения
+  planned: []          # id, purpose, runs, role, harness, model, effort
+  reserves: []         # same fields plus trigger
   extra_used: false
 work:
   - id: null
     authors: []
     result: null
     depends_on: []
-    skills: null       # оценка потребности и обоснование
+    skills: null       # need and rationale
     review_required: null
     review_reason: null
-    reviewer: null     # независим от всех авторов
+    reviewer: null     # independent of every author
     due_at: null
     status: PLANNED
     blockers: []
     history: []        # at, actor, from, to, reason
 questions: []          # id, version, step, route, state, holder, next_recipient, attempt, check_at, path, history
-runs: []               # ссылки на журнал по reservation_id, run_id
-acceptance: []         # результат, версия, критерии, доказательства, замечания, кто, когда, решение
+runs: []               # journal references by reservation_id and run_id
+acceptance: []         # result, version, criteria, evidence, findings, who, when, decision

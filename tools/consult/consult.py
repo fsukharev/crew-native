@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Локальный учёт консультаций и квот. Роль --actor заявляется вызывающим. Аутентификации нет."""
+"""Track consultations and quotas locally. Callers supply --actor without authentication."""
 import argparse
 import contextlib
 import fcntl
@@ -19,12 +19,12 @@ import sys
 CHECK_EVERY = 10
 CREW = ('owner', 'cto', 'analyst', 'architect', 'security', 'developer', 'qa', 'devops')
 NOT_INITIATOR = ('owner', 'qa')
-TEXT_LIMIT = 500  # в журнале только ссылки и ID, не переписка
+TEXT_LIMIT = 500  # Record only references and IDs. Keep conversations out of the log.
 PROJECT_MARKS = ('.git', 'AGENTS.md', 'CLAUDE.md')
 CLOUD = ('mobile documents', 'cloudstorage', 'icloud', 'dropbox', 'onedrive', 'google drive',
          'googledrive', 'my drive', 'yandex.disk', 'yandexdisk', 'nextcloud', 'box sync')
 
-# Занятые места включают запуски по вопросу и вне вопроса. Открытая сессия места не занимает.
+# Runs with or without a question use slots. An existing session takes no slot.
 RUNS = "kind IN ('run','external')"
 OCCUPIED = (RUNS + " AND (state IN ('reserved','started','unknown') OR "
             "(state='closed_unknown' AND alive=1))")
@@ -96,8 +96,8 @@ def parse_time(text):
     try:
         value = dt.datetime.fromisoformat(text.replace('Z', '+00:00'))
     except ValueError:
-        raise Refused(f'неверное время: {text}')
-    need(value.tzinfo is not None, f'время без часового пояса: {text}')
+        raise Refused(f'invalid timestamp: {text}')
+    need(value.tzinfo is not None, f'timestamp lacks a time zone: {text}')
     return value.astimezone(dt.timezone.utc)
 
 
@@ -106,7 +106,7 @@ def stamp(value):
 
 
 def next_check(now, due, every=CHECK_EVERY):
-    """(check_at, это_немедленная_проверка_после_срока)."""
+    """Return (check_at, check_immediately_after_deadline)."""
     if due is not None and now >= due:
         return now, True
     planned = now + dt.timedelta(minutes=every)
@@ -117,7 +117,7 @@ class Ctx:
     def __init__(self, db, args, now):
         self.db, self.a, self.now = db, args, now
         self.at = stamp(now)
-        self.key = None  # (project, task, question, version) для события
+        self.key = None  # event key (project, task, question, version)
         self.from_state = None
         self.reservation = None
         self.root = None
@@ -139,7 +139,7 @@ class Ctx:
 
     def task(self, root):
         row = self.one('SELECT * FROM task WHERE root_task_id=?', root)
-        need(row, f'неизвестная задача: {root}')
+        need(row, f'unknown task: {root}')
         self.root = root
         return row
 
@@ -147,7 +147,7 @@ class Ctx:
         key = key or (self.a.project, self.a.task, self.a.question, self.a.version)
         row = self.one('SELECT * FROM question WHERE project_id=? AND task_id=? AND question_id=? '
                        'AND version=?', *key)
-        need(row, 'неизвестный вопрос или версия')
+        need(row, 'unknown question or version')
         if self.key is None:
             self.key, self.from_state = tuple(key), row['state']
             self.root = row['root_task_id']
@@ -155,12 +155,12 @@ class Ctx:
 
     def attempt(self):
         row = self.one('SELECT * FROM attempt WHERE reservation_id=?', self.a.reservation)
-        need(row, f'неизвестная заявка: {self.a.reservation}')
+        need(row, f'unknown reservation: {self.a.reservation}')
         self.reservation = row['reservation_id']
         return row
 
     def question_of(self, attempt):
-        """Вопрос заявки. У запуска вне вопроса  его нет."""
+        """Get the question for a reservation. External runs have none."""
         if attempt['kind'] == 'external':
             self.root = attempt['root_task_id']
             return None
@@ -178,7 +178,7 @@ class Ctx:
                  self.reservation)
 
     def move(self, q, state, **extra):
-        """Держатель и следующий адресат."""
+        """Current holder and next recipient."""
         boss = responsible(q)
         holder, recipient = {
             'question_at_cto': ('cto', 'qa'),
@@ -227,18 +227,18 @@ class Ctx:
         return self.one('SELECT 1 FROM answer WHERE reservation_id=?', reservation) is not None
 
     def on_this_attempt(self, q, attempt):
-        """Условие перехода вопроса у finish, release, owner-close, end-session."""
+        """Check whether finish, release, owner-close or end-session may advance the question."""
         return (q is not None and q['state'] == 'taken' and q['active'] == 1
                 and q['reservation_id'] == attempt['reservation_id']
                 and not self.answered(attempt['reservation_id']))
 
     def retry_basis(self):
-        """Основание повтора по истории попыток вопроса всех версий, кроме released.
+        """Find the reason for retrying across versions, ignoring released attempts.
 
-        Идём от последней до версии с полученным ответом или решением. Закрытая
-        владельцем попытка и конец без ответа и без сбоя старше сбоя: иначе более поздний сбой
-        (например, открытой сессии) снял бы требование разрешения владельца.
-        Поздний ответ, разобранный через review-late, правил повтора не снимает.
+        Walk back to the last answer or decision. An owner-closed attempt or
+        a run that ended without an answer or failure takes precedence over a
+later failure, even in an open session. Owner approval still applies.
+        Reviewing a late answer with review-late does not waive the retry rules.
         """
         failed = None
         rows = self.qid_rows('attempt', "state!='released'")
@@ -256,7 +256,7 @@ class Ctx:
                 break
             if (row['outcome'] in ('completed', 'cancelled')
                     and not self.answered(row['reservation_id'])):
-                return 'no_answer'  # не сбой, новый вызов только по разрешению владельца
+                return 'no_answer'  # Only the owner can authorize another call.
         return failed
 
     def children_ended(self, reservation):
@@ -267,31 +267,31 @@ class Ctx:
 
 
 def responsible(q):
-    """Ответственный за вызов: CTO через CTO, инициатор при прямом."""
+    """The CTO handles calls routed through the CTO. The initiator handles direct calls."""
     return 'cto' if q['route'] == 'via_cto' else q['initiator']
 
 
-# --- полномочия: проверяются до выдачи любого результата, включая replayed ---
+# --- Check permissions before returning any result, including replays. ---
 
 def roles(*allowed):
     def check(c):
-        need(c.a.actor in allowed, f'нет полномочий: {c.a.actor}')
+        need(c.a.actor in allowed, f'unauthorized: {c.a.actor}')
     return check
 
 
 def by_question(load, *also, boss=True, open_session_qa=False):
     def check(c):
         q = load(c)
-        if q is None:  # запуск вне вопроса: ответственный тот, кто его заявил, или CTO
+        if q is None:  # The requester or CTO handles external runs.
             chiefs = {c.attempt()['initiator'], 'cto'}
         else:
             chiefs = {responsible(q)}
         allowed = set(also) | (chiefs if boss else set())
-        # повтор события QA получает прежний результат и после конца сессии
+        # QA can replay its event after the session ends.
         session = "kind='open_session'" if c.replay else OPEN_SESSION
         if open_session_qa and q and c.qid_rows('attempt', session):
             allowed.add('qa')
-        need(c.a.actor in allowed, f'нет полномочий: {c.a.actor}')
+        need(c.a.actor in allowed, f'unauthorized: {c.a.actor}')
     return check
 
 
@@ -303,10 +303,10 @@ def from_attempt(c):
     return c.question_of(c.attempt())
 
 
-# --- команды ---
+# --- Commands ---
 
 def cmd_init(c):
-    need(c.a.limit == c.limit(), f'предел журнала {c.limit()}, его меняет только set-limit')
+    need(c.a.limit == c.limit(), f'current quota limit is {c.limit()}. Only set-limit can change it')
     return {'limit': c.limit(), 'sqlite_version': sqlite3.sqlite_version}
 
 
@@ -323,26 +323,26 @@ def add_lines(c, root, project):
             line = json.loads(text)
             values = {name: line.pop(name) for name in ('id', 'kind', 'purpose', 'count')}
         except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
-            raise Refused(f'строка бюджета: нужен JSON с id, kind, purpose, count: {text[:80]}')
+            raise Refused(f'budget line requires JSON with id, kind, purpose and count: {text[:80]}')
         values.update({name: line.pop(name, None)
                        for name in ('avatar', 'harness', 'model', 'effort')})
-        need(not line, f'лишние поля строки бюджета: {sorted(line)}')
-        need(values['kind'] in ('planned', 'reserve'), 'kind: planned или reserve')
-        need(type(values['count']) is int and values['count'] >= 0, 'count: целое от 0')
+        need(not line, f'unexpected budget line fields: {sorted(line)}')
+        need(values['kind'] in ('planned', 'reserve'), 'kind must be planned or reserve')
+        need(type(values['count']) is int and values['count'] >= 0, 'count must be a nonnegative integer')
         need(all(type(values[name]) is str and values[name] for name in ('id', 'purpose')),
-             'id и purpose: непустые строки')
+             'id and purpose must be nonempty strings')
         need(all(type(values[name]) in (str, type(None))
-                 for name in ('avatar', 'harness', 'model', 'effort')), 'пара: строки или null')
-        need(values['id'] != 'extra', 'id extra занят исключением')
-        need(values['id'] not in seen, f"строка {values['id']} указана дважды")
+                 for name in ('avatar', 'harness', 'model', 'effort')), 'run configuration fields must be strings or null')
+        need(values['id'] != 'extra', 'id extra is reserved for the budget exception')
+        need(values['id'] not in seen, f"duplicate budget line ID: {values['id']}")
         seen.add(values['id'])
         c.run('DELETE FROM budget_line WHERE root_task_id=? AND id=?', root, values['id'])
         c.insert('budget_line', project_id=project, root_task_id=root,
                  plan_version=c.a.plan_version, decision_ref=c.a.decision_ref, **values)
     for text in c.a.over_quota or []:
         grant_id, _, limit = text.partition('=')
-        need(grant_id and limit.isdecimal() and int(limit) > 0, '--over-quota ID=ПРЕДЕЛ')
-        need(c.a.decision_ref, 'over_quota требует --decision-ref')
+        need(grant_id and limit.isdecimal() and int(limit) > 0, '--over-quota ID=LIMIT')
+        need(c.a.decision_ref, 'over_quota requires --decision-ref')
         c.insert('grant', grant_id=grant_id, project_id=project, root_task_id=root,
                  kind='over_quota', limit=int(limit), used=0, decision_ref=c.a.decision_ref)
 
@@ -353,12 +353,12 @@ INVOLVED = {'true': 1, 'false': 0, 'unknown': None}
 def participants(names):
 
     unknown = sorted(set(names or ()) - set(CREW))
-    need(not unknown, f'нет в команде: {unknown}')
+    need(not unknown, f'unknown team members: {unknown}')
     return ','.join(name for name in CREW if not names or name in ('owner', 'cto', *names))
 
 
 def check_member(c):
-    need(c.a.actor in CREW, f'нет полномочий: {c.a.actor} не из команды')
+    need(c.a.actor in CREW, f'unauthorized: {c.a.actor} is not on the team')
     a = c.a
     if a.command in ('init', 'backup', 'set-limit', 'add-task'):
         return
@@ -369,24 +369,24 @@ def check_member(c):
     elif getattr(a, 'question', None):
         root = c.question()['root_task_id']
     elif getattr(a, 'external', False):
-        raise Refused('external требует --root-task и --purpose')
+        raise Refused('external requires --root-task and --purpose')
     elif a.command == 'grant-retry':
-        raise Refused('нужны --question и --version')
+        raise Refused('specify --question and --version')
     elif getattr(a, 'reservation', None):
         root = c.attempt()['root_task_id']
     elif a.command == 'ack-notice':
         notice = c.one('SELECT root_task_id FROM notice WHERE notice_id=?', a.notice)
-        need(notice, 'нет такого уведомления')
+        need(notice, 'unknown notice')
         root = notice[0]
     else:
-        raise Refused('требуется корневая задача')
+        raise Refused('root task required')
     task = c.task(root)
-    need(a.actor in task['participants'].split(','), f'нет полномочий: {a.actor} не участник задачи')
+    need(a.actor in task['participants'].split(','), f'unauthorized: {a.actor} is not a task participant')
 
 
 def cmd_add_task(c):
     a = c.a
-    need(not c.one('SELECT 1 FROM task WHERE root_task_id=?', a.root_task), 'задача уже есть')
+    need(not c.one('SELECT 1 FROM task WHERE root_task_id=?', a.root_task), 'task already exists')
     due = stamp(parse_time(a.due_at)) if a.due_at else None
     c.insert('task', root_task_id=a.root_task, project_id=a.project, involved=INVOLVED[a.involved],
              plan_version=a.plan_version, due_at=due, participants=participants(a.participant))
@@ -398,7 +398,7 @@ def cmd_add_task(c):
 def cmd_set_budget(c):
     a = c.a
     task = c.task(a.root_task)
-    need(a.plan_version > task['plan_version'], 'нужна новая plan_version')
+    need(a.plan_version > task['plan_version'], 'a newer plan_version is required')
     c.run('UPDATE task SET plan_version=? WHERE root_task_id=?', a.plan_version, a.root_task)
     if a.involved:
         c.run('UPDATE task SET involved=? WHERE root_task_id=?', INVOLVED[a.involved], a.root_task)
@@ -419,19 +419,19 @@ def check_artifact(c, project, value, include_questions):
     if include_questions:
         rows += c.all('SELECT question_path FROM question WHERE project_id=?', project)
     key = path_key(value)
-    need(key and all(path_key(row[0]) != key for row in rows), 'путь документа уже занят')
+    need(key and all(path_key(row[0]) != key for row in rows), 'document path already in use')
 
 
 def cmd_open(c):
     a = c.a
     task = c.task(a.root_task)
-    need(task['project_id'] == a.project, 'чужой проект')
+    need(task['project_id'] == a.project, 'project mismatch')
     check_artifact(c, a.project, a.question_path, False)
     others = c.all('SELECT * FROM question WHERE project_id=? AND task_id=? AND question_id=?',
                    a.project, a.task, a.question)
-    need(not any(row['active'] for row in others), 'прежняя версия ещё активна')
-    need(all(a.version > row['version'] for row in others), 'версия не новее прежней')
-    need(all(row['root_task_id'] == a.root_task for row in others), 'другая корневая задача')
+    need(not any(row['active'] for row in others), 'previous version is still active')
+    need(all(a.version > row['version'] for row in others), 'version must be newer than the previous version')
+    need(all(row['root_task_id'] == a.root_task for row in others), 'root task mismatch')
     due_text = a.due_at or task['due_at']
     due = parse_time(due_text) if due_text else None
     check, immediate = next_check(c.now, due)
@@ -451,9 +451,9 @@ def cmd_open(c):
 
 def cmd_forward(c):
     q = c.question()
-    need(q['active'] and q['route'] == 'via_cto', 'вопрос не активен или маршрут прямой')
+    need(q['active'] and q['route'] == 'via_cto', 'question is inactive or uses direct routing')
     target = {'question_at_cto': 'sent_to_qa', 'answer_at_cto': 'sent_to_architect'}.get(q['state'])
-    need(target, f"forward из {q['state']} невозможен")
+    need(target, f"cannot forward from {q['state']}")
     c.move(q, target)
     return {'state': target}
 
@@ -461,14 +461,14 @@ def cmd_forward(c):
 def require_reviewed(c):
 
     need(not c.qid_rows('answer', 'late=1 AND reviewed=0'),
-         'есть неразобранный поздний ответ (route-late-answer, review-late)')
+         'unreviewed late answer (route-late-answer, review-late)')
 
 
 def require_free(c, q):
-    need(not c.qid_rows('attempt', UNFINISHED), 'прежняя попытка вопроса не завершена')
+    need(not c.qid_rows('attempt', UNFINISHED), 'previous attempt for this question is unfinished')
     require_reviewed(c)
     need(not c.one('SELECT 1 FROM answer WHERE project_id=? AND task_id=? AND question_id=? '
-                   'AND version=? AND (late=0 OR applied=1)', *c.key), 'есть сохранённый ответ этой версии')
+                   'AND version=? AND (late=0 OR applied=1)', *c.key), 'this version already has a saved answer')
 
 
 def new_attempt(c, q, kind, **values):
@@ -483,29 +483,29 @@ def new_attempt(c, q, kind, **values):
 
 
 def retry_right(c, q):
-    """Право на повтор, общее для reserve и take : (основание, разрешение владельца)."""
+    """Return the retry basis and owner permission for both reserve and take."""
     basis = c.retry_basis()
-    need(basis or q['state'] == 'sent_to_qa', 'нет основания повтора')
+    need(basis or q['state'] == 'sent_to_qa', 'no reason to retry')
     return basis, retry_permission(
         c, basis, c.recount_retries() == 0,
         dict(zip(('project_id', 'task_id', 'question_id'), c.key), attempt_no=c.next_attempt()))
 
 
 def retry_permission(c, basis, first, scope):
-    """Решение для заявки: ничего, --decision-ref первого повтора или разрешение владельца."""
+    """Determine whether the reservation needs a first-retry decision reference or owner permission."""
     a = c.a
     if not basis:
-        need(not a.permission, 'это не повтор, разрешение не расходуется')
+        need(not a.permission, 'this is not a retry. No permission will be used')
         return None
     if basis == 'technical_failure' and first:
-        need(a.decision_ref, 'первый технический повтор требует --decision-ref')
-        need(not a.permission, 'разрешение владельца для первого повтора не расходуется')
+        need(a.decision_ref, 'first technical retry requires --decision-ref')
+        need(not a.permission, 'the first retry does not use owner permission')
         return None
-    need(a.permission, 'нужно разрешение владельца (grant-retry, --permission)')
+    need(a.permission, 'owner permission required (grant-retry, --permission)')
     permission = c.one('SELECT * FROM retry_permission WHERE permission_id=?', a.permission)
-    need(permission and permission['used_by'] is None, 'разрешения нет или оно использовано')
+    need(permission and permission['used_by'] is None, 'permission missing or already used')
     need(all(permission[name] == value for name, value in scope.items()),
-         'разрешение выдано на другой вопрос, номер попытки или ключ внешнего запуска')
+         'permission is for a different question, attempt number or external run key')
     return permission
 
 
@@ -522,9 +522,9 @@ def external_rows(c, where='1'):
 
 
 def external_retry(c):
-    """ (основание, это_первый_повтор) по попыткам ключа после последней completed.
+    """Return (basis, first_retry) for this key since the last completed run.
 
-    Незавершённая попытка основания не даёт, но идущий повтор уже занял единственное право.
+    An unfinished run cannot justify a retry. A retry in progress has used the one allowance.
     """
     failures, retried, owner = 0, False, False
     for row in external_rows(c, "state!='released'"):
@@ -546,7 +546,7 @@ def spend_permission(c, permission):
 
 
 def move_permissions(c, since):
-    """Неиспользованные разрешения с номера since встают подряд со следующего номера попытки."""
+    """Renumber unused permissions from since onward, starting at the next attempt number."""
     rows = c.qid_rows('retry_permission', 'used_by IS NULL AND attempt_no>=?', since)
     numbers = {}
     for number, row in enumerate(sorted(rows, key=lambda row: row['attempt_no']),
@@ -559,7 +559,7 @@ def move_permissions(c, since):
 
 def cmd_take(c):
     q = c.question()
-    need(q['active'] and q['state'] == 'sent_to_qa', f"take из {q['state']} невозможен")
+    need(q['active'] and q['state'] == 'sent_to_qa', f"cannot take from {q['state']}")
     require_free(c, q)
     basis, permission = retry_right(c, q)
     number = new_attempt(
@@ -576,7 +576,7 @@ def cmd_take(c):
 
 
 def choose_budget(c, task, purpose):
-    """Строка бюджета или единственное исключение ."""
+    """Choose a budget line or apply the one-time exception."""
     a = c.a
     free, total_left = [], 0
     lines = c.all('SELECT * FROM budget_line WHERE root_task_id=?', task['root_task_id'])
@@ -595,13 +595,13 @@ def choose_budget(c, task, purpose):
             if left and approved:
                 free.append(line['id'])
     if free:
-        need(len(free) == 1, f'подходят несколько строк, укажите --line: {free}')
+        need(len(free) == 1, f'multiple budget lines match. Specify --line: {free}')
         return free[0], None
-    need(total_left == 0, f'нет подходящей строки purpose={purpose} с этой парой, а бюджет задачи '
-                          'не исчерпан: согласуйте бюджет')
-    need(task['involved'] == 0, 'бюджет исчерпан, владелец вовлечён: нужно согласие (set-budget)')
-    need(a.reason, 'исключение требует --reason и уведомления владельца')
-    need(approved and eligible, 'исключение требует согласованной пары для этого назначения')
+    need(total_left == 0, f'no matching budget line for purpose={purpose} with this configuration. '
+                          'The task still has funds. Get approval for a revised budget')
+    need(task['involved'] == 0, 'budget exhausted with owner involved. Get approval (set-budget)')
+    need(a.reason, 'a budget exception requires --reason and a notice to the owner')
+    need(approved and eligible, 'a budget exception requires an approved configuration for this purpose')
     grant = c.one("SELECT * FROM \"grant\" WHERE root_task_id=? AND kind='extra'",
                   task['root_task_id'])
     if grant is None:
@@ -610,29 +610,29 @@ def choose_budget(c, task, purpose):
                  root_task_id=task['root_task_id'], kind='extra', limit=1, used=0,
                  decision_ref=a.reason)
     else:
-        need(grant['used'] < grant['limit'], 'исключение уже использовано')
+        need(grant['used'] < grant['limit'], 'budget exception already used')
         grant_id = grant['grant_id']
     c.run('UPDATE "grant" SET used=used+1 WHERE grant_id=?', grant_id)
     return 'extra', grant_id
 
 
-WAITING = 'причина ожидания родителя не снята (resume-parent)'
+WAITING = 'parent is still waiting (resume-parent)'
 
 
 def check_task(c, task):
-    need(task['involved'] is not None, 'вовлечённость владельца неизвестна')
-    need(c.a.plan_version == task['plan_version'], 'устаревшая plan_version')
+    need(task['involved'] is not None, 'owner involvement is unknown')
+    need(c.a.plan_version == task['plan_version'], 'stale plan_version')
 
 
 def take_place(c, root):
-    """Место в квоте или разовое превышение ."""
+    """Use a quota slot or a one-time allowance to exceed the quota."""
     if c.places() < c.limit():
         return None
     grant_id = c.a.over_quota
-    need(grant_id, 'нет свободного места в квоте')
+    need(grant_id, 'no free quota slot')
     grant = c.one("SELECT * FROM \"grant\" WHERE grant_id=? AND kind='over_quota' AND "
                   'root_task_id=?', grant_id, root)
-    need(grant and grant['used'] < grant['limit'], 'over_quota не выдан или исчерпан')
+    need(grant and grant['used'] < grant['limit'], 'over_quota was never granted or has been exhausted')
     c.run('UPDATE "grant" SET used=used+1 WHERE grant_id=?', grant_id)
     return grant_id
 
@@ -640,12 +640,12 @@ def take_place(c, root):
 def parent_id(c):
     a = c.a
     if not a.parent_run_id:
-        need(not a.parent_harness, '--parent-harness требует --parent-run-id')
+        need(not a.parent_harness, '--parent-harness requires --parent-run-id')
         return None
     rows = c.all('SELECT reservation_id FROM attempt WHERE run_id=? AND (? IS NULL OR harness=?)',
                  a.parent_run_id, a.parent_harness, a.parent_harness)
-    need(rows, 'родитель с таким run_id не найден в журнале')
-    need(len(rows) == 1, 'неоднозначный родитель: укажите --parent-harness')
+    need(rows, 'no parent with this run_id in the log')
+    need(len(rows) == 1, 'ambiguous parent. Specify --parent-harness')
     return rows[0][0]
 
 
@@ -659,33 +659,33 @@ def run_values(c):
 def external_task(c):
     a = c.a
     need(a.question is None and a.version is None,
-         'external не связан с вопросом: --question, --version лишние')
-    need(a.purpose not in ('consult', 'retry'), 'консультация и повтор только через вопрос')
+         'external runs have no question. Omit --question and --version')
+    need(a.purpose not in ('consult', 'retry'), 'consultation and retry are available only through a question')
     task = c.task(a.root_task)
-    need(task['project_id'] == a.project, 'чужой проект')
+    need(task['project_id'] == a.project, 'project mismatch')
     return task
 
 
 def reserve_external(c):
 
     a = c.a
-    need(a.root_task and a.purpose, 'external требует --root-task и --purpose')
+    need(a.root_task and a.purpose, 'external requires --root-task and --purpose')
     task = external_task(c)
     check_task(c, task)
     before = None
     if a.resume_run_id:
         before = c.one(f'SELECT reservation_id, ({OCCUPIED}) AS busy FROM attempt WHERE run_id=? AND harness=? AND '
                        "kind='external' AND root_task_id=?", a.resume_run_id, a.harness, a.root_task)
-        need(before, 'возобновляемый запуск не найден в журнале')
-        need(not before['busy'], 'возобновляемый запуск ещё занимает место')
+        need(before, 'run to resume was not found in the log')
+        need(not before['busy'], 'run to resume still occupies a slot')
         need(not c.one('SELECT 1 FROM continuation WHERE resolved=0 AND parent_reservation_id=?',
                        before['reservation_id']), WAITING)
-    # повтор родителя узнаётся по ключу, --resume-run-id лишь ссылка
+    # The key identifies a parent retry. --resume-run-id is only a reference.
     need(not external_rows(c, 'reservation_id IN (SELECT parent_reservation_id FROM continuation WHERE '
                               'resolved=0)'), WAITING)
-    # конец прежнего запуска неизвестен или он жив; разрешение владельца не тратится
+    # Keep owner permission unused while the previous run is live or its end is unknown.
     need(not external_rows(c, "(state='unknown' OR (state='closed_unknown' AND alive=1))"),
-         'прежний запуск с этим ключом не завершён')
+         'previous run for this key is unfinished')
     basis, first = external_retry(c)
     permission = retry_permission(c, basis, first, external_key(a))
     source, extra_grant = choose_budget(c, task, 'retry' if basis else a.purpose)
@@ -704,7 +704,7 @@ def reserve_external(c):
 def claimed(result, extra_grant):
     result['call_allowed'] = True
     if extra_grant:
-        result['notify_owner'] = 'использовано исключение бюджета'
+        result['notify_owner'] = 'budget exception used'
     return result
 
 
@@ -713,11 +713,11 @@ def cmd_reserve(c):
     if a.external:
         return reserve_external(c)
     need(not (a.root_task or a.purpose or a.resume_run_id),
-         '--root-task, --purpose, --resume-run-id только вместе с --external')
+         '--root-task, --purpose and --resume-run-id require --external')
     q = c.question()
     task = c.task(q['root_task_id'])
-    need(q['active'], 'версия неактивна')
-    need(q['state'] in ('sent_to_qa', 'retry_pending'), f"reserve из {q['state']} невозможен")
+    need(q['active'], 'inactive version')
+    need(q['state'] in ('sent_to_qa', 'retry_pending'), f"cannot reserve from {q['state']}")
     check_task(c, task)
     require_free(c, q)
 
@@ -739,16 +739,16 @@ def cmd_reserve(c):
 
 def run_attempt(c, *states):
     attempt = c.attempt()
-    need(attempt['kind'] != 'open_session', 'команда не применяется к открытой сессии')
-    need(attempt['state'] in states, f"недопустимо из состояния {attempt['state']}")
+    need(attempt['kind'] != 'open_session', 'command does not apply to an open session')
+    need(attempt['state'] in states, f"invalid transition from {attempt['state']}")
     return attempt
 
 
 def cmd_confirm(c):
     attempt = run_attempt(c, 'reserved', 'unknown')
     c.question_of(attempt)
-    need(c.a.harness == attempt['harness'], 'среда не совпадает с заявкой')
-    need(attempt['run_id'] in (None, c.a.run_id), 'другой run_id уже записан')
+    need(c.a.harness == attempt['harness'], 'harness differs from the reservation')
+    need(attempt['run_id'] in (None, c.a.run_id), 'a different run_id is already on record')
     c.update_attempt(state='started', run_id=c.a.run_id, outcome=None,
                      started_at=attempt['started_at'] or c.at)
     return {'attempt_state': 'started'}
@@ -765,15 +765,15 @@ def cmd_finish(c):
     a = c.a
     attempt = run_attempt(c, 'started', 'unknown')
     q = c.question_of(attempt)
-    need(attempt['run_id'] is None or a.run_id in (None, attempt['run_id']), 'чужой run_id')
+    need(attempt['run_id'] is None or a.run_id in (None, attempt['run_id']), 'run_id mismatch')
     run_id = attempt['run_id'] or a.run_id
     if a.outcome == 'undetermined':
-        # конец не подтверждён, место и расход удерживаются до сверки или owner-close
+        # Keep the slot and charge until reconciliation or owner-close confirms the outcome.
         c.update_attempt(state='unknown', run_id=run_id, outcome=a.outcome, evidence=a.evidence)
         return {'attempt_state': 'unknown'}
-    need(run_id, 'конец подтверждается по run_id (--run-id)')
+    need(run_id, 'specify --run-id to confirm the end of the run')
     need(a.children_confirmed and c.children_ended(attempt['reservation_id']),
-         'не подтверждён конец всех дочерних запусков')
+         'cannot confirm that all child runs have ended')
     move = c.on_this_attempt(q, attempt) and a.outcome == 'technical_failure'
     c.update_attempt(state='finished', run_id=run_id, outcome=a.outcome, evidence=a.evidence,
                      finished_at=c.at, end_confirmed=1)
@@ -787,9 +787,9 @@ def cmd_release(c):
     attempt = run_attempt(c, 'reserved', 'unknown')
     q = c.question_of(attempt)
     need(attempt['run_id'] is None and attempt['started_at'] is None,
-         'старт уже подтверждён, release запрещён')
+         'start already confirmed. Cannot release')
     need(not c.one("SELECT 1 FROM event WHERE reservation_id=? AND command IN ('answer','refuse')",
-                   attempt['reservation_id']), 'QA ответил по этой заявке: вызов был')
+                   attempt['reservation_id']), 'QA answered this reservation, so the call took place')
     move = c.on_this_attempt(q, attempt)
     c.update_attempt(state='released', evidence=a.evidence, finished_at=c.at)
     for column in ('extra_grant_id', 'quota_grant_id'):
@@ -807,8 +807,8 @@ def cmd_release(c):
         c.run('UPDATE retry_permission SET used_by=NULL WHERE permission_id=?', permission[0])
         result['permission_returned'] = {
             'permission_id': permission[0],
-            'note': 'вызова не было, решение владельца не израсходовано'}
-        if q:  # у внешнего запуска номера попытки нет
+            'note': 'no call took place. Owner approval remains unused'}
+        if q:  # External runs have no attempt number.
             result['permission_returned']['attempt_no'] = move_permissions(
                 c, attempt['attempt'])[permission[0]]
     return result
@@ -818,9 +818,9 @@ def cmd_answer(c):
     a = c.a
     attempt = c.attempt()
     q = c.question_of(attempt)
-    need(q, 'запуск вне вопроса: ответа по вопросу нет')
-    need(a.version == attempt['version'], 'версия ответа не совпадает с заявкой')
-    need(not c.answered(a.reservation), 'ответ этой попытки уже опубликован')
+    need(q, 'external run has no question to answer')
+    need(a.version == attempt['version'], 'answer version differs from the reservation')
+    need(not c.answered(a.reservation), 'answer already published for this attempt')
     check_artifact(c, q['project_id'], a.path, True)
     on_time = (q['state'] == 'taken' and q['active'] == 1
                and q['reservation_id'] == a.reservation)
@@ -832,16 +832,16 @@ def cmd_answer(c):
         c.move(q, 'answer_at_cto' if q['route'] == 'via_cto' else 'sent_to_architect')
     result = {'late': not on_time}
     if attempt['state'] == 'released':
-        result['notify_owner'] = 'E3: ответ по released, вызов был: записать late-info'
+        result['notify_owner'] = 'E3: an answer to a released reservation confirms a call. Record late-info'
     return result
 
 
 def cmd_route_late_answer(c):
-    """Передача позднего ответа на проверку . Закрытая версия своего состояния не меняет."""
+    """Route a late answer for review. A closed version keeps its state."""
     q = c.question()
     answer = c.one('SELECT * FROM answer WHERE project_id=? AND task_id=? AND question_id=? AND '
                    'version=? AND attempt=? AND late=1 AND routed=0', *c.key, c.a.attempt)
-    need(answer, 'нет неразобранного позднего ответа этой попытки')
+    need(answer, 'no unreviewed late answer for this attempt')
     c.run('UPDATE answer SET routed=1 WHERE reservation_id=?', answer['reservation_id'])
     c.reservation = answer['reservation_id']
     if c.a.info_only or not q['active'] or q['state'] not in ('retry_pending', 'sent_to_qa'):
@@ -852,29 +852,29 @@ def cmd_route_late_answer(c):
 
 
 def routed_for_decision(c, reservation):
-    """Только передача на применение меняет состояние вопроса в событии route-late-answer."""
+    """Only routing an answer for use changes the question state in route-late-answer."""
     return c.one("SELECT 1 FROM event WHERE command='route-late-answer' AND reservation_id=? "
                  "AND from_state != to_state", reservation) is not None
 
 
 def cmd_review_late(c):
-    """Разбор переданного ответа закрытой версии. Через CTO нужны записи CTO, затем архитектора."""
+    """Review a routed answer to a closed version. On the CTO route the CTO reviews first, then the architect."""
     a = c.a
     q = c.question()
     answer = c.one('SELECT * FROM answer WHERE project_id=? AND task_id=? AND question_id=? AND '
                    'version=? AND attempt=? AND late=1', *c.key, a.attempt)
-    need(answer, 'нет позднего ответа этой попытки')
-    need(answer['routed'], 'ответ не передан на проверку (route-late-answer)')
+    need(answer, 'no late answer for this attempt')
+    need(answer['routed'], 'answer has not been routed for review (route-late-answer)')
     need(not (q['active'] and q['reservation_id'] == answer['reservation_id'] and
               q['state'] in ('sent_to_architect', 'answer_at_cto') and
-              routed_for_decision(c, answer['reservation_id'])), 'ответ идёт по маршруту до decide')
-    need(not answer['reviewed'], 'ответ уже разобран')
+              routed_for_decision(c, answer['reservation_id'])), 'answer is on its way to decide')
+    need(not answer['reviewed'], 'answer already reviewed')
     c.reservation = answer['reservation_id']
     if a.actor == 'cto':
-        need(answer['cto_verdict'] is None, 'разбор CTO уже записан')
+        need(answer['cto_verdict'] is None, 'CTO review already recorded')
         c.run('UPDATE answer SET cto_verdict=? WHERE reservation_id=?', a.verdict, c.reservation)
         return {'reviewed': False, 'next': 'review-late (architect)'}
-    need(q['route'] != 'via_cto' or answer['cto_verdict'], 'сначала нужен разбор CTO')
+    need(q['route'] != 'via_cto' or answer['cto_verdict'], 'CTO review required first')
     c.run('UPDATE answer SET reviewed=1, verdict=? WHERE reservation_id=?', a.verdict,
           c.reservation)
     return {'reviewed': True, 'verdict': a.verdict}
@@ -882,7 +882,7 @@ def cmd_review_late(c):
 
 def cmd_decide(c):
     q = c.question()
-    need(q['active'] and q['state'] == 'sent_to_architect', f"decide из {q['state']} невозможен")
+    need(q['active'] and q['state'] == 'sent_to_architect', f"cannot decide from {q['state']}")
     c.insert('decision', author=c.a.actor, at=c.at, basis=c.a.basis, **c.key_fields())
     c.run('UPDATE answer SET applied=1, reviewed=1 WHERE reservation_id=? AND '
           '(late=0 OR ?)',
@@ -893,15 +893,15 @@ def cmd_decide(c):
 
 def cmd_refuse(c):
     q = c.question()
-    need(q['active'], 'версия неактивна')
+    need(q['active'], 'inactive version')
     if c.a.actor == 'cto':
-        need(q['state'] == 'question_at_cto', 'CTO отказывает только до передачи QA')
-        need(not c.a.reservation, 'до передачи QA заявки нет, --reservation лишний')
+        need(q['state'] == 'question_at_cto', 'CTO may refuse only before forwarding to QA')
+        need(not c.a.reservation, 'no reservation exists before forwarding to QA. Omit --reservation')
         target = 'sent_to_architect'
     else:
-        need(q['state'] == 'taken', 'QA отказывает только из taken')
+        need(q['state'] == 'taken', 'QA may refuse only from taken')
         need(c.a.reservation == q['reservation_id'],
-             'отказ QA относится к текущей попытке (--reservation)')
+             'QA must refuse the current attempt (--reservation)')
         target = 'answer_at_cto' if q['route'] == 'via_cto' else 'sent_to_architect'
     c.move(q, target)
     return {'state': target, 'basis': c.a.basis}
@@ -910,14 +910,14 @@ def cmd_refuse(c):
 def cmd_cancel(c):
     q = c.question()
     need(q['active'] and q['state'] not in ('checked', 'cancelled', 'closed_unanswered'),
-         'версия уже завершена')
+         'version already closed')
     c.move(q, 'cancelled')
     return {'state': 'cancelled', 'basis': c.a.basis}
 
 
 def cmd_close_unanswered(c):
     q = c.question()
-    need(q['active'] and q['state'] == 'retry_pending', 'только из retry_pending')
+    need(q['active'] and q['state'] == 'retry_pending', 'allowed only from retry_pending')
     require_reviewed(c)
     c.move(q, 'closed_unanswered')
     return {'state': 'closed_unanswered', 'basis': c.a.basis}
@@ -926,12 +926,12 @@ def cmd_close_unanswered(c):
 def cmd_save_continuation(c):
     a = c.a
     q = c.question()
-    need(q['active'], 'версия неактивна')
-    need(c.places() >= c.limit(), 'места не заняты, ожидание не требуется')
+    need(q['active'], 'inactive version')
+    need(c.places() >= c.limit(), 'free slots available. No need to wait')
     parent = parent_id(c)
     where = 'project_id=? AND task_id=? AND question_id=? AND version=?'
     need(not c.one(f'SELECT 1 FROM continuation WHERE {where} AND resolved=0', *c.key),
-         'продолжение уже ожидает')
+         'continuation is already waiting')
     c.run(f'DELETE FROM continuation WHERE {where} AND resolved=1', *c.key)
     c.insert('continuation', parent_reservation_id=parent, saved_state=a.saved_state,
              waiting_on=a.waiting_on, **c.key_fields())
@@ -943,9 +943,9 @@ def cmd_resume_parent(c):
     c.question()
     row = c.one('SELECT * FROM continuation WHERE project_id=? AND task_id=? AND question_id=? '
                 'AND version=?', *c.key)
-    need(row, 'сохранённого продолжения нет')
-    need(not row['resolved'], 'причина ожидания уже снята')
-    need(c.places() < c.limit(), 'место не освободилось, причина ожидания не снята')
+    need(row, 'no saved continuation')
+    need(not row['resolved'], 'wait condition already resolved')
+    need(c.places() < c.limit(), 'no slot has opened up. Keep waiting')
     c.run('UPDATE continuation SET resolved=1 WHERE project_id=? AND task_id=? AND '
           'question_id=? AND version=?', *c.key)
     parent = c.one('SELECT harness, run_id FROM attempt WHERE reservation_id=?', row['parent_reservation_id'])
@@ -956,15 +956,15 @@ def grant_external(c):
 
     a = c.a
     need(a.root_task and a.purpose and a.avatar,
-         'external требует --root-task, --purpose и --avatar')
-    need(a.attempt is None, 'у внешнего запуска номера попытки нет: --attempt лишний')
+         'external requires --root-task, --purpose and --avatar')
+    need(a.attempt is None, 'external runs have no attempt number. Omit --attempt')
     external_task(c)
     basis, first = external_retry(c)
-    need(basis and not first, 'разрешение владельца для этого ключа сейчас не требуется')
+    need(basis and not first, 'owner permission is not required for this key now')
     key = external_key(a)
     need(not c.one('SELECT 1 FROM retry_permission WHERE used_by IS NULL '
                    'AND project_id=? AND root_task_id=? AND task_id=? AND purpose=? AND avatar=?',
-                   *key.values()), 'на этот ключ уже есть разрешение')
+                   *key.values()), 'permission already exists for this key')
     c.insert('retry_permission', permission_id=a.permission, decision_ref=a.decision_ref,
              author=a.actor, used_by=None, **key)
     return {'permission_id': a.permission}
@@ -975,14 +975,14 @@ def cmd_grant_retry(c):
     if a.external:
         return grant_external(c)
     need(not (a.root_task or a.purpose or a.avatar),
-         '--root-task, --purpose, --avatar только вместе с --external')
+         '--root-task, --purpose and --avatar require --external')
     need(a.question and a.version is not None and a.attempt is not None,
-         'нужны --question, --version и --attempt')
+         'specify --question, --version and --attempt')
     q = c.question()
-    need(q['active'], 'версия неактивна')
-    need(a.attempt == c.next_attempt(), f'следующий номер попытки: {c.next_attempt()}')
+    need(q['active'], 'inactive version')
+    need(a.attempt == c.next_attempt(), f'next attempt number: {c.next_attempt()}')
     need(not c.qid_rows('retry_permission', 'used_by IS NULL AND attempt_no=?', a.attempt),
-         'на этот номер уже есть разрешение')
+         'permission already exists for this attempt number')
     c.insert('retry_permission', permission_id=a.permission, project_id=q['project_id'],
              root_task_id=q['root_task_id'], task_id=q['task_id'], question_id=q['question_id'],
              attempt_no=a.attempt, decision_ref=a.decision_ref, author=a.actor, used_by=None)
@@ -995,11 +995,11 @@ def cmd_owner_close(c):
     q = c.question_of(attempt)
     move = c.on_this_attempt(q, attempt)
     if move and attempt['state'] == 'finished' and attempt['outcome'] in ('completed', 'cancelled'):
-        # конец известен и остаётся в попытке, владелец снимает вопрос с taken
+        # Preserve the known end in the attempt while the owner moves the question out of taken.
         c.update_attempt(decision_ref=a.decision_ref, decider=a.actor, risk_note=a.risk_note)
         c.move(q, 'retry_pending', retry_basis='owner_closed_unknown')
         return {'attempt_state': 'finished'}
-    need(attempt['state'] == 'unknown', f"недопустимо из состояния {attempt['state']}")
+    need(attempt['state'] == 'unknown', f"invalid transition from {attempt['state']}")
     c.update_attempt(state='closed_unknown', alive=0, decision_ref=a.decision_ref, decider=a.actor,
                      risk_note=a.risk_note, evidence=a.basis, finished_at=c.at)
     if move:
@@ -1012,9 +1012,9 @@ def cmd_late_info(c):
     attempt = run_attempt(c, 'closed_unknown', 'released')
     q = c.question_of(attempt)
     started = bool(a.run_id or a.found_start)
-    need(started or a.alive or a.not_called, 'нет сведений')
-    need(not (a.not_called and (started or a.alive)), 'противоречивые сведения')
-    need(attempt['run_id'] is None or a.run_id in (None, attempt['run_id']), 'другой run_id')
+    need(started or a.alive or a.not_called, 'no information supplied')
+    need(not (a.not_called and (started or a.alive)), 'conflicting information')
+    need(attempt['run_id'] is None or a.run_id in (None, attempt['run_id']), 'run_id mismatch')
     values = {'evidence': a.evidence}
     if a.run_id:
         values['run_id'] = a.run_id
@@ -1022,23 +1022,23 @@ def cmd_late_info(c):
     if attempt['state'] == 'closed_unknown':
         if a.alive:
             values.update(alive=1, end_confirmed=0)
-            result['notify_owner'] = 'E3: закрытый процесс жив, место снова занято'
+            result['notify_owner'] = 'E3: a closed process is still running and occupies a slot again'
     elif started or a.alive:
-        # released → unknown: расход и место возвращаются
+        # Restore the charge and slot when moving from released to unknown.
         values.update(state='unknown', started_at=c.at, finished_at=None)
-        result['notify_owner'] = 'E3: найден старт после released, расход и место возвращены'
+        result['notify_owner'] = 'E3: found evidence of a start after release. Restored the charge and slot'
         for column in ('extra_grant_id', 'quota_grant_id'):
             if attempt[column]:
                 c.run('UPDATE "grant" SET used=used+1 WHERE grant_id=?', attempt[column])
                 if c.one('SELECT 1 FROM "grant" WHERE grant_id=? AND used>"limit"',
                          attempt[column]):
-                    result['notify_owner'] += f'; превышен предел {attempt[column]}'
+                    result['notify_owner'] += f'. Exceeded limit for {attempt[column]}'
         if attempt['permission_id']:
-            # вызов по разрешению всё-таки был: разрешение одноразовое, гасим обратно
+            # The authorized call took place. Mark the one-time permission as used again.
             taken = c.run('UPDATE retry_permission SET used_by=? WHERE permission_id=? AND '
                           'used_by IS NULL', a.reservation, attempt['permission_id']).rowcount
             if not taken:
-                result['notify_owner'] += '; разрешение уже израсходовано другой заявкой'
+                result['notify_owner'] += '. Another reservation already used this permission'
             if q:
                 move_permissions(c, c.next_attempt())
     c.update_attempt(**values)
@@ -1053,9 +1053,9 @@ def cmd_confirm_end(c):
     a = c.a
     attempt = run_attempt(c, 'closed_unknown')
     c.question_of(attempt)
-    need(not attempt['end_confirmed'], 'конец уже подтверждён')
+    need(not attempt['end_confirmed'], 'end already confirmed')
     need(a.children_confirmed and c.children_ended(attempt['reservation_id']),
-         'не подтверждён конец всех дочерних запусков')
+         'cannot confirm that all child runs have ended')
     c.update_attempt(alive=0, end_confirmed=1, evidence=a.evidence, finished_at=c.at)
     return {'attempt_state': 'closed_unknown', 'alive': 0}
 
@@ -1063,8 +1063,8 @@ def cmd_confirm_end(c):
 def cmd_end_session(c):
     a = c.a
     attempt = c.attempt()
-    need(attempt['kind'] == 'open_session', 'это не открытая сессия')
-    need(attempt['state'] in ('started', 'unknown'), 'сессия уже закрыта')
+    need(attempt['kind'] == 'open_session', 'expected an open session')
+    need(attempt['state'] in ('started', 'unknown'), 'session already closed')
     q = c.question_of(attempt)
     if a.outcome == 'unknown':
         c.update_attempt(state='unknown', outcome='unknown', evidence=a.evidence)
@@ -1081,8 +1081,8 @@ def cmd_end_session(c):
 def cmd_set_check(c):
     a = c.a
     q = c.question()
-    need(q['active'], 'версия неактивна')
-    need(a.interval > 0, 'интервал должен быть положительным')
+    need(q['active'], 'inactive version')
+    need(a.interval > 0, 'interval must be positive')
     due_text = a.due_at or q['due_at']
     due = parse_time(due_text) if due_text else None
     checked = q['checked_after_due'] if not a.due_at else 0
@@ -1097,8 +1097,8 @@ def cmd_set_check(c):
 
 def cmd_ack_notice(c):
     row = c.one('SELECT * FROM notice WHERE notice_id=?', c.a.notice)
-    need(row, 'нет такого уведомления')
-    need(row['acked_at'] is None, 'уведомление уже подтверждено')
+    need(row, 'unknown notice')
+    need(row['acked_at'] is None, 'notice already acknowledged')
     c.root, c.reservation = row['root_task_id'], row['reservation_id']
     c.run('UPDATE notice SET acked_by=?, acked_at=? WHERE notice_id=?', c.a.actor, c.at,
           c.a.notice)
@@ -1144,7 +1144,7 @@ def status(c):
             'overdue': overdue}
 
 
-# --- разбор аргументов ---
+# --- Argument parsing ---
 
 def build_parser():
     parser = argparse.ArgumentParser(prog='consult', allow_abbrev=False)
@@ -1154,7 +1154,7 @@ def build_parser():
         p = sub.add_parser(name, allow_abbrev=False)
         p.add_argument('--db', required=True)
         p.add_argument('--quota-id', required=True)
-        p.add_argument('--now', help='время с поясом, для тестов и сверки')
+        p.add_argument('--now', help='timestamp with time zone for tests and reconciliation')
         if event:
             p.add_argument('--event-id', required=True)
             p.add_argument('--actor', required=True)
@@ -1180,15 +1180,15 @@ def build_parser():
     def claimant(c):
         if c.a.external:
             return opener(c)
-        need(c.a.question and c.a.version is not None, 'нужны --question и --version')
+        need(c.a.question and c.a.version is not None, 'specify --question and --version')
         return boss(c)
 
     def reviewer(c):
         allowed = ('architect', 'cto') if c.question()['route'] == 'via_cto' else ('architect',)
-        need(c.a.actor in allowed, f'нет полномочий: {c.a.actor}')
+        need(c.a.actor in allowed, f'unauthorized: {c.a.actor}')
 
     def opener(c):
-        need(c.a.actor not in NOT_INITIATOR, f'нет полномочий: {c.a.actor}')
+        need(c.a.actor not in NOT_INITIATOR, f'unauthorized: {c.a.actor}')
 
     limit = ('--limit', {'required': True, 'type': int})
     command('init', cmd_init, roles('owner', 'cto'), limit, '--decision-ref')
@@ -1271,19 +1271,19 @@ def check_values(args):
         flag = '--' + name.replace('_', '-')
         for text in value if isinstance(value, list) else [value]:
             if isinstance(text, str):
-                need(text.strip(), f'пустое значение {flag}')
+                need(text.strip(), f'empty value for {flag}')
                 need(name == 'db' or len(text) <= TEXT_LIMIT,
-                     f'{flag}: больше {TEXT_LIMIT} символов, нужны ссылка или ID')
-    need(getattr(args, 'limit', None) is None or args.limit > 0, '--limit: целое от 1')
+                     f'{flag}: more than {TEXT_LIMIT} characters. Supply a reference or ID')
+    need(getattr(args, 'limit', None) is None or args.limit > 0, '--limit: expected a positive integer')
     for name in ('path', 'question_path'):
         value = getattr(args, name, None)
         if value is not None:
             need(not value.startswith(('/', '~', '\\')) and ':' not in value
                  and '..' not in re.split(r'[/\\]', value),
-                 f'--{name.replace("_", "-")}: нужен относительный путь без ..')
+                 f'--{name.replace("_", "-")}: expected a relative path without ..')
     fingerprint = getattr(args, 'fingerprint', None)
     need(fingerprint is None or re.fullmatch('[0-9a-fA-F]{64}', fingerprint),
-         '--fingerprint: нужен sha256, 64 hex')
+         '--fingerprint: expected a SHA-256 digest of 64 hexadecimal digits')
 
 
 def metadata(path):
@@ -1294,31 +1294,31 @@ def metadata(path):
 
 
 def ancestors(path):
-    """Все компоненты до системного корня. Разрешаем три штатные ссылки Darwin."""
-    need(path.is_absolute(), 'нужен абсолютный путь')
+    """Check every component up to the filesystem root. Allow three standard Darwin symlinks."""
+    need(path.is_absolute(), 'expected an absolute path')
     aliases = {pathlib.Path('/' + name): pathlib.Path('/private') / name
                for name in ('tmp', 'var', 'etc')}
     for folder in reversed(path.parents):
         info = metadata(folder)
-        need(info, 'каталога базы нет или отсутствует каталог настроек')
+        need(info, 'missing database directory or configuration directory')
         if stat.S_ISLNK(info.st_mode):
             need(folder != path.parent and folder in aliases and info.st_uid == 0
-                 and folder.resolve() == aliases[folder], 'символьная ссылка в пути')
+                 and folder.resolve() == aliases[folder], 'symlink in path')
             ancestors(aliases[folder] / 'entry')
             continue
-        need(stat.S_ISDIR(info.st_mode), 'ожидался каталог')
+        need(stat.S_ISDIR(info.st_mode), 'expected a directory')
         if folder == path.parent:
             continue
-        need(info.st_uid in (0, os.getuid()), 'каталог принадлежит другому пользователю')
+        need(info.st_uid in (0, os.getuid()), 'directory belongs to another user')
         sticky = (folder.resolve() in (pathlib.Path('/tmp').resolve(), pathlib.Path('/private/tmp'))
                   and info.st_uid == 0 and info.st_mode & stat.S_ISVTX)
-        need(not info.st_mode & 0o022 or sticky, 'предок каталога доступен на запись группе или прочим')
+        need(not info.st_mode & 0o022 or sticky, 'a parent directory allows group or other users to write')
 
 
 def plain(info, what):
-    need(stat.S_ISREG(info.st_mode), f'{what}: символьная ссылка или не обычный файл')
-    need(info.st_uid == os.getuid(), f'{what} принадлежит другому пользователю')
-    need(info.st_nlink == 1, f'{what}: жёсткая ссылка')
+    need(stat.S_ISREG(info.st_mode), f'{what}: symlink or non-regular file')
+    need(info.st_uid == os.getuid(), f'{what} belongs to another user')
+    need(info.st_nlink == 1, f'{what}: hard link')
 
 
 def configured_path(quota):
@@ -1326,57 +1326,57 @@ def configured_path(quota):
     ancestors(config)
     directory = config.parent.stat()
     need(directory.st_uid == os.getuid() and not directory.st_mode & 0o022,
-         'недоверенный каталог настроек')
+         'untrusted configuration directory')
     info = metadata(config)
-    need(info, 'нет настроек quota_id')
-    plain(info, 'файл настроек')
-    need(not info.st_mode & 0o022, 'настройки доступны на запись группе или прочим')
+    need(info, 'missing quota_id configuration')
+    plain(info, 'configuration file')
+    need(not info.st_mode & 0o022, 'group or other users can write to the configuration file')
     try:
         mapping = json.loads(config.read_text(encoding='utf-8'))
     except (ValueError, RecursionError) as error:
-        raise Refused('неверный JSON настроек') from error
+        raise Refused('invalid configuration JSON') from error
     need(isinstance(mapping, dict) and isinstance(mapping.get(quota), str),
-         'нет сопоставления quota_id')
-    need('\x00' not in mapping[quota], 'некорректный путь в настройках')
+         'no mapping for quota_id')
+    need('\x00' not in mapping[quota], 'invalid path in configuration')
     return pathlib.Path(mapping[quota])
 
 
 def check_location(path):
     ancestors(path)
     real = path.resolve()
-    need(not any(part.lower().startswith(CLOUD) for part in real.parts), 'облачный каталог')
+    need(not any(part.lower().startswith(CLOUD) for part in real.parts), 'cloud storage directory')
     home = pathlib.Path.home().resolve()
     for folder in real.parents:
         if folder == home or folder in home.parents:
             break
         need(not any((folder / mark).exists() for mark in PROJECT_MARKS),
-             f'каталог базы внутри проекта {folder}')
+             f'database directory inside project {folder}')
     directory = path.parent.stat()
-    need(directory.st_uid == os.getuid(), 'каталог базы принадлежит другому пользователю')
+    need(directory.st_uid == os.getuid(), 'database directory belongs to another user')
     info = metadata(path)
     if info:
-        plain(info, 'файл базы')
+        plain(info, 'database file')
     return directory, info
 
 
 def binding(args):
     path = pathlib.Path(args.db)
-    need(path.is_absolute(), '--db: нужен абсолютный путь')
+    need(path.is_absolute(), '--db: expected an absolute path')
     config = configured_path(args.quota_id)
     directory, chosen = check_location(config)
     _, specified = check_location(path) if path != config else (directory, chosen)
     if specified or chosen:
         need(chosen and specified and os.path.samestat(chosen, specified),
-             'путь базы не совпадает с настройками')
+             'database path differs from the configuration')
     else:
-        need(args.command == 'init', 'базы нет, её создаёт только init')
+        need(args.command == 'init', 'missing database. Only init can create it')
         need(path.parent.samefile(config.parent) and path_key(path.name) == path_key(config.name),
-             'путь базы не совпадает с настройками')
+             'database path differs from the configuration')
     warnings = []
     if stat.S_IMODE(directory.st_mode) != 0o700:
-        warnings.append('каталог базы должен иметь режим 0700')
+        warnings.append('database directory must have mode 0700')
     if chosen and stat.S_IMODE(chosen.st_mode) != 0o600:
-        warnings.append('файл базы должен иметь режим 0600')
+        warnings.append('database file must have mode 0600')
     unsafe = directory.st_mode & 0o022 or (chosen and chosen.st_mode & 0o022)
     if args.command != 'status':
         need(not warnings, ', '.join(warnings))
@@ -1394,7 +1394,7 @@ def writer_lock(directory):
                 break
             except BlockingIOError:
                 if time.monotonic() >= deadline:
-                    raise TimeoutError('таймаут ожидания пишущей команды')
+                    raise TimeoutError('timed out waiting for another writer')
                 time.sleep(0.05)
         yield
     finally:
@@ -1420,7 +1420,7 @@ def backup_snapshot(c, quota, manual):
     info = directory.lstat()
     if not (stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid()
             and stat.S_IMODE(info.st_mode) == 0o700):
-        raise OSError('небезопасный каталог backups')
+        raise OSError('unsafe backups directory')
     prefix = hashlib.sha256(json.dumps([quota['db_path'], quota['quota_id']]).encode()).hexdigest()
     syntax = re.compile(prefix + r'-(\d{8})T\d{12}Z-(daily|[0-9a-f]{64})\.db')
     copies = sorted(p for p in directory.iterdir() if syntax.fullmatch(p.name))
@@ -1428,7 +1428,7 @@ def backup_snapshot(c, quota, manual):
         info = copy.lstat()
         if not (stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid()
                 and stat.S_IMODE(info.st_mode) == 0o600 and info.st_nlink == 1):
-            raise OSError('небезопасный файл в наборе резервных копий')
+            raise OSError('unsafe file in backup set')
     now = dt.datetime.now(dt.timezone.utc)
     day = now.strftime('%Y%m%d')
     tag = hashlib.sha256(c.a.event_id.encode()).hexdigest() if manual else 'daily'
@@ -1443,12 +1443,12 @@ def backup_snapshot(c, quota, manual):
             with contextlib.closing(connect(temp, 'rw')) as dest:
                 c.db.backup(dest)
                 if dest.execute('PRAGMA journal_mode=DELETE').fetchone()[0] != 'delete':
-                    raise OSError('снимок не переведён в автономный файл')
+                    raise OSError('could not make the snapshot self-contained')
                 if [r[0] for r in dest.execute('PRAGMA integrity_check')] != ['ok']:
-                    raise OSError('снимок не прошёл integrity_check')
+                    raise OSError('snapshot failed integrity_check')
             os.replace(temp, target)
         finally:
-            # Apple SQLite может сохранять -shm даже после успешного перехода в DELETE.
+            # Apple SQLite may retain -shm even after switching to DELETE successfully.
             for suffix in ('-wal', '-shm', '-journal', ''):
                 pathlib.Path(temp + suffix).unlink(missing_ok=True)
         copies = sorted([*copies, target])
@@ -1463,7 +1463,7 @@ def cmd_backup(c):
 
 
 def execute(args):
-    need(sqlite3.sqlite_version_info >= (3, 51, 3), 'требуется SQLite 3.51.3 или новее')
+    need(sqlite3.sqlite_version_info >= (3, 51, 3), 'SQLite 3.51.3 or later required')
     now = parse_time(args.now) if args.now else dt.datetime.now(dt.timezone.utc)
     init = args.command == 'init'
     read = args.command == 'status'
@@ -1477,23 +1477,23 @@ def execute(args):
     with lock:
         if not read:
             checked, _, _ = binding(args)
-            need(checked == path, 'сопоставление изменилось')
+            need(checked == path, 'mapping changed')
         with contextlib.closing(connect(path, 'rwc' if init else 'ro' if read else 'rw')) as db:
             c = Ctx(db, args, now)
             tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master")}
             fresh = init and not tables
             if fresh:
                 need(db.execute('PRAGMA journal_mode=WAL').fetchone()[0] == 'wal',
-                     'файловая система не поддерживает WAL')
+                     'filesystem does not support WAL')
             else:
-                need('quota' in tables, 'пустая или чужая база')
+                need('quota' in tables, 'database is empty or unrelated')
                 need(any(row[1] == 'parent_reservation_id' for row in db.execute('PRAGMA table_info(attempt)')),
-                     'несовместимая схема базы: требуется v3.5')
+                     'incompatible database schema. Version 3.5 required')
                 quota = c.one('SELECT * FROM quota WHERE quota_id=?', args.quota_id)
-                need(quota, 'чужой quota_id')
+                need(quota, 'quota_id mismatch')
                 recorded = pathlib.Path(quota['db_path'])
                 _, info = check_location(recorded)
-                need(info and path.samefile(recorded), 'путь базы не совпадает с записанным при init')
+                need(info and path.samefile(recorded), 'database path differs from the path recorded by init')
                 if not read:
                     seen = authorize(c)
                     if not seen:
@@ -1523,7 +1523,7 @@ def authorize(c):
         c.root = seen['root_task_id']
     check_member(c)
     if seen:
-        need(seen['payload_hash'] == digest, 'event_id уже использован с другими данными')
+        need(seen['payload_hash'] == digest, 'event_id already used with different data')
     return seen
 
 
@@ -1561,21 +1561,21 @@ def apply_event(c):
     return result
 
 
-RETRY = ('повторите ту же команду с тем же event_id; если reserve вернулся с replayed, вызова по '
-         'нему нет: сверьте заявку и сделайте release с доказательствами')
+RETRY = ('retry the same command with the same event_id. If reserve returns replayed, do not '
+         'make a call. Check the reservation and run release with evidence')
 
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
-    mask = os.umask(0o077)  # база, -wal и -shm только для своего пользователя
+    mask = os.umask(0o077)  # Only the current user can access the database, -wal and -shm.
     try:
         output, code = {'ok': True, **execute(args)}, 0
     except (Refused, sqlite3.IntegrityError) as error:
         output, code = {'ok': False, 'error': str(error)}, 2
     except (OverflowError, UnicodeError) as error:
-        output, code = {'ok': False, 'error': f'недопустимое значение: {error}'}, 2
+        output, code = {'ok': False, 'error': f'invalid value: {error}'}, 2
     except (sqlite3.Error, OSError) as error:
-        name = 'sqlite' if isinstance(error, sqlite3.Error) else 'среда'
+        name = 'sqlite' if isinstance(error, sqlite3.Error) else 'environment'
         output, code = {'ok': False, 'error': f'{name}: {error}', 'retry': RETRY}, 3
     finally:
         os.umask(mask)
@@ -1584,6 +1584,6 @@ def main(argv=None):
 
 
 if __name__ == '__main__':
-    # вывод не должен падать после COMMIT из-за кодировки терминала
+    # Avoid terminal encoding errors after COMMIT.
     sys.stdout.reconfigure(encoding='utf-8', errors='backslashreplace')
     sys.exit(main())
