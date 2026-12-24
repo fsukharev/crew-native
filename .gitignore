@@ -134,6 +134,9 @@
 !/templates/plan.yaml
 !/tests/test_public.py
 !/tools/README.md
+!/tools/state/README.md
+!/tools/state/check.py
+!/tools/state/tests/test_state.py
 !/tools/consult/consult.py
 !/tools/consult/tests/test_authority.py
 !/tools/consult/tests/test_consult.py
