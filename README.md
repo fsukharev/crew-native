@@ -81,6 +81,8 @@ The developer reuses the list filters and removes the page limit from the export
 
 ## Where the team keeps its work
 
+Before handing off, run `python3 -B tools/state/check.py` to [check local task IDs, statuses and links](tools/state/README.md). The check leaves files unchanged.
+
 Codex reads [AGENTS.md](AGENTS.md). Claude Code follows [CLAUDE.md](CLAUDE.md), a symlink to the same instructions. Sessions share what the team writes to files. Keep a separate backup of the local files you need.
 
 | Local path | Contents |
