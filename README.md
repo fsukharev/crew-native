@@ -95,6 +95,7 @@ Codex reads [AGENTS.md](AGENTS.md). Claude Code follows [CLAUDE.md](CLAUDE.md), 
 
 ## Reference guides
 
+- [Usage reports](tools/usage/README.md) compare expected and actual runs and separate active time from summed participant time.
 - [Team directory](CREW.md) and [working agreements](RULES.md) cover delegation, approvals, access, and budgets. Use the [plan template](templates/plan.yaml) for work across sessions.
 - [28 engineering methods](skills/README.md) include testing, architecture analysis, and release readiness. Try `python3 skills/registry.py list --role qa`. Review each method and its access requirements locally before use. A checksum only verifies file contents.
 - [Local tools](tools/README.md) cover memory checks, usage records, and optional consultation tracking. The optional tracker has additional Python and SQLite requirements.
