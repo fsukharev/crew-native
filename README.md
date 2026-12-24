@@ -56,6 +56,8 @@ python3 -B -m unittest discover -s tests
 
 ## Meet the team
 
+Ask the CTO to use the [team selection guide](TEAM-SELECTION.md) to recommend a team, explain each role’s contribution and budget for required review.
+
 Address a specialist by name or role. For a focused session, open a role folder such as [avatars/qa/](avatars/qa/) directly.
 
 | Role | What to ask |
