@@ -139,6 +139,9 @@
 !/tools/consult/tests/test_consult.py
 !/tools/consult/tests/test_decisions.py
 !/tools/consult/tests/test_storage.py
+!/tools/usage/README.md
+!/tools/usage/report.py
+!/tools/usage/tests/test_report.py
 !/tools/usage/tests/test_usage.py
 !/tools/usage/usage.py
 !/avatars/architect/AGENTS.md
