@@ -50,7 +50,7 @@ def main():
     except (ValueError, OSError, KeyError, TypeError) as exc:
         parser.error(str(exc))
     if args.command == "check":
-        print(f"OK · {len(cards)} методик")
+        print(f"OK · {len(cards)} methods")
         return
     if args.command == "show":
         item = next((c for c in cards if args.key in (c["name"], c["id"])), None)

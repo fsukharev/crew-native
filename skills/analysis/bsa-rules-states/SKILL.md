@@ -1,15 +1,15 @@
 ---
 name: bsa-rules-states
-description: "Reverse BA/SA. Извлечь реализованные бизнес-правила, расчёты и переходы состояний из кода. Проверить инварианты, границы, повторы и частичные исходы."
+description: "Reverse BA/SA. Extract implemented business rules, calculations and state transitions from code. Check invariants, boundaries, retries and partial outcomes."
 ---
 
-# Правила и состояния
+# Rules and states
 
-Исследуй только разрешённые источники на чтение, без исполнения команд, доступа к секретам и передачи данных. Укажи срез и сущность. Карта домена полезна, если она уже есть. Для отдельного вопроса достаточно связанного фрагмента с контекстом.
+Read only authorized sources. Do not run commands, access secrets or transfer data. Identify the snapshot and entity. Use an existing domain map if helpful. A relevant excerpt with context suffices for a single question.
 
-- Найди точки изменения состояния, включая обходные пути, обработчики, фоновые операции и ограничения хранилища. Различай состояние объекта, состояние отдельной попытки и состояние доставки сообщения.
-- Для значимых пар «состояние × событие» покажи условие, эффект, следующее состояние и основание. Различай явный отказ, обработанный повтор без нового эффекта, разрешённый переход и неизвестное поведение. Не заполняй пробел ожидаемым ответом. Проверь позднее событие, повтор, отмену и восстановление там, где они возможны.
-- Для расчётов проследи единицы, порядок действий, точность и округление. Сравни один и тот же итог при разных разбиениях. Проверь границу до, на и после порога. Для времени уточни точку отсчёта и часовой пояс. Не превращай константу в одобренное правило.
-- Для каждого существенного инварианта укажи, где он обеспечен и где может нарушиться. Покажи минимальную последовательность, способную его опровергнуть. Не выдавай мысленный пример за запущенный тест.
+- Locate state changes, including alternate paths, handlers, background operations and storage constraints. Distinguish the object's state from that of a single attempt and that of message delivery.
+- For significant state × event pairs, show the condition, effect, next state and evidence. Distinguish explicit rejection, a repeat handled without further effect, an allowed transition and unknown behavior. Leave gaps open even if you expect a particular answer. Check late events, retries, cancellation and recovery where possible.
+- Trace units, order of operations, precision and rounding in calculations. Compare results for different ways of splitting the same total. Check just below, at and just above each threshold. For time, establish the reference point and time zone. A constant alone does not establish an approved rule.
+- For each material invariant, identify where the system enforces it and where it could fail. Show a minimal sequence that could disprove it. Never present a thought experiment as an executed test.
 
-Верни строки «ID → состояние и событие → условие → эффект → источник с ревизией → статус» и проверки для QA. Факт кода — OBSERVED, гипотеза о цели — INFERRED, документ — DOCUMENTED. Для CONFIRMED требуется датированное решение уполномоченного лица. При расхождении сохрани обе записи и свяжи их через CONFLICT. Отделяй недостающие данные от доказанного нарушения.
+Return rows of “ID → state and event → condition → effect → source with revision → status” and checks for QA. Use OBSERVED for code facts, INFERRED for hypotheses about intent and DOCUMENTED for written descriptions. CONFIRMED requires a dated decision by an authorized person. Preserve conflicting records and link them with CONFLICT. Distinguish missing data from a proven violation.

@@ -1,5 +1,5 @@
-# Команда
+# Team
 
-Твоя роль — [Разработчик](IDENTITY.md), код `developer`. В общей карте `../../CREW.md` собраны роли, каталоги и условия подключения аналитика. При обращении по имени сверь его с `../../.local/avatars.json`.
+Your role is [Developer](IDENTITY.md), code `developer`. See `../../CREW.md` for roles, directories and when to ask the analyst. Match names against `../../.local/avatars.json`.
 
-Перед консультацией проверь разрешённый объём работы и [протокол команды](docs/team.md). Библиотека методик — в `../../skills/README.md`.
+Before consulting, check scope and the [team protocol](docs/team.md). See `../../skills/README.md` for available methods.

@@ -1,7 +1,7 @@
 # QA
 
-Уточняет критерии приёмки, тестирует изменения и оценивает покрытие. Даёт шаги воспроизведения и отделяет наблюдения от гипотез.
+Clarifies acceptance criteria, tests changes and evaluates coverage. Gives reproduction steps and distinguishes observations from hypotheses.
 
-[Регламент специальности](docs/specialty.md) · [Команда](CREW.md)
+[Practice guide](docs/specialty.md) · [Team](CREW.md)
 
-Это исходный профиль. Согласованные имя и описание хранятся в `../../.local/avatars.json` под ключом `qa`.
+This is the default profile. Find the approved name and description under `qa` in `../../.local/avatars.json`.

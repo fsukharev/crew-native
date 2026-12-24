@@ -1,6 +1,6 @@
-# История правила
+# Rule history
 
-| ID | Версия | Область | Формулировка | Статус знания | Источник и дата | Сценарий проверки |
-|---|---|---|---|---|---|---|
+| ID | Version | Scope | Rule | Knowledge status | Source and date | Verification scenario |
+| --- | --- | --- | --- | --- | --- | --- |
 
-При изменении сохрани прежнюю строку и укажи основание новой версии.
+Keep earlier rows and give the basis for each new version.

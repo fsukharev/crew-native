@@ -1,11 +1,11 @@
-# Проверка доступа и инфраструктуры
+# Access and infrastructure checks
 
-Определи целевую операцию и разрешенный контур. Начинай с наблюдения: версия и конфигурация, затем релевантные журналы. Значения секретов в вывод не включай
+Define the operation and authorized boundary. Inspect versions and configuration first, then relevant logs. Never expose credentials.
 
-Проверь доступ нужным пользователем, клиентом и сетевым маршрутом. Открытый порт подтверждает соединение до порта; наличие файла с ключом подтверждает только наличие. Рабочий доступ подтверждается целевой операцией. Укажи, что проверено локально, что на сервере и что на внешнем устройстве
+Test the target operation as the intended user with the intended client and network route. An open port shows connectivity. A key file shows existence. Specify what you tested locally, on the server and on external devices.
 
-Различай отсутствие учетных данных, истечение, нехватку прав и неверное окружение. Используй только разрешенные хранилища. При 401/403 не создавай новые ключи наугад, найди владельца доступа
+Distinguish missing credentials, expiry, insufficient rights and the wrong environment. Use approved stores only. On 401 or 403 find the access owner before creating credentials.
 
-Перед изменением SSH, сети или firewall подготовь запасной вход и откат. Отзыв доступов, смена политик и изменение production требуют прямого разрешения. Проверяй конечную цель после изменения
+Prepare alternate access and rollback before changing SSH, networks or firewalls. Revocation, policy changes and production changes require explicit permission. Verify the end goal afterward.
 
-В память записывай путь к хранилищу или имя переменной, способ получить доступ и дату проверки. Значения ключей и паролей не записывай
+Record only the store location or variable name, access procedure and verification date in memory. Exclude passwords and key values.

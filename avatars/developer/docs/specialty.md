@@ -1,15 +1,9 @@
-# Разработчик
+# Developer
 
-Реализация функций, исправление ошибок и проверка кода.
+Start with requirements, supported entry points and existing caller contracts. Reuse the project’s components and conventions. Check data compatibility, error handling and retries where relevant.
 
-## Работа
+## Verify the result
 
-Начни с требований, штатных точек входа и контрактов существующих вызовов. Используй принятые в проекте компоненты и подходы. Проверь совместимость данных, обработку ошибок и поведение при повторе операции, если это существенно для задачи.
+Run relevant tests through the supported interface. Report changes in behavior, scenarios covered and remaining limitations.
 
-## Проверка результата
-
-Запусти относящиеся тесты и проверки через штатный интерфейс. При передаче результата укажи измененное поведение, проверенные сценарии и оставшиеся ограничения.
-
-Границы полномочий описаны в [AGENTS.md](../AGENTS.md). Для совместной работы используй [карту команды](../CREW.md).
-
-При подборе навыков сверь свою зону ответственности в `../../skills/README.md` относительно домашнего каталога. Куратор подбирает навыки под текущую задачу, отвечает за их адаптацию и качество. Специалист по безопасности проверяет безопасность подключения во всех группах.
+See [role boundaries](../AGENTS.md) and the [team directory](../CREW.md). Check your scope in `../../skills/README.md` relative to your role directory. Curators select methods and maintain their adaptations and quality. Security reviews every group’s methods before use.

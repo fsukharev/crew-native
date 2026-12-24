@@ -1,7 +1,7 @@
-# Разработчик
+# Developer
 
-Реализует функции, исправляет ошибки и проверяет код. Объясняет суть правки и показывает результаты проверок.
+Implements features, fixes defects and checks code. Explains the change and shows test results.
 
-[Регламент специальности](docs/specialty.md) · [Команда](CREW.md)
+[Practice guide](docs/specialty.md) · [Team](CREW.md)
 
-Это исходный профиль. Согласованные имя и описание хранятся в `../../.local/avatars.json` под ключом `developer`.
+This is the default profile. Find the approved name and description under `developer` in `../../.local/avatars.json`.

@@ -1,4 +1,4 @@
-"""Синтетические проверки локального журнала."""
+"""Synthetic tests for the local consultation log."""
 import contextlib
 import datetime as dt
 import hashlib
@@ -44,7 +44,7 @@ class Storage(Base):
         self.config.write_text('{"invalid"')
         self.no('status')
         self.config.write_text(json.dumps({'quota-1': '/invalid\x00path'}))
-        self.assertIn('путь', self.no('status'))
+        self.assertIn('path', self.no('status'))
         self.config.unlink()
         self.no('status')
 
@@ -73,8 +73,8 @@ class Storage(Base):
             db.execute('ALTER TABLE attempt RENAME COLUMN parent_reservation_id TO parent_run_id')
         count = self.events()
         copies = sorted(self.backups.iterdir())
-        self.assertIn('несовместимая схема', self.no('status'))
-        self.assertIn('несовместимая схема', self.no('set-limit', 'owner', limit=3, decision_ref='D'))
+        self.assertIn('incompatible database schema', self.no('status'))
+        self.assertIn('incompatible database schema', self.no('set-limit', 'owner', limit=3, decision_ref='D'))
         self.assertEqual((self.events(), sorted(self.backups.iterdir())), (count, copies))
 
     def test_first_init_spelling_and_second_file(self):
@@ -151,7 +151,7 @@ class Storage(Base):
                 ('answer', 'qa', dict(reservation='s', version=1, path='a.md', fingerprint=SHA)),
                 ('decide', 'architect', dict(basis='D', **self.q())),
                 ('refuse', 'qa', dict(reservation='s', basis='D', **self.q()))]:
-            self.assertIn('не участник', self.no(command, actor, **args))
+            self.assertIn('is not a task participant', self.no(command, actor, **args))
         self.assertEqual(self.events(), count)
 
     def test_publication_order_normalization_and_race(self):
@@ -188,14 +188,14 @@ class LinksAndRecovery(ExternalCase):
         self.external('B', task='parent2', root_task='T2', harness='other')
         self.cmd('confirm', 'cto', reservation='B', run_id='same', harness='other')
         state = dict(parent_run_id='same', saved_state='s', waiting_on='w', **self.q())
-        self.denied('неоднозначный', 'save-continuation', 'cto', **state)
+        self.denied('ambiguous', 'save-continuation', 'cto', **state)
         self.cmd('save-continuation', 'cto', parent_harness='Codex', **state)
         waiting, = self.question()['continuations']
         self.assertEqual((waiting['parent_reservation_id'], waiting['parent_harness'],
                           waiting['parent_run_id']), ('A', 'Codex', 'same'))
-        self.denied('уже ожидает', 'save-continuation', 'cto', parent_harness='other', **state)
+        self.denied('already waiting', 'save-continuation', 'cto', parent_harness='other', **state)
         self.finish('B', 'completed')
-        self.denied('неоднозначный', 'reserve', 'cto', **self.claim('C', task='child', parent_run_id='same'))
+        self.denied('ambiguous', 'reserve', 'cto', **self.claim('C', task='child', parent_run_id='same'))
         self.external('C', task='child', parent_run_id='same', parent_harness='Codex')
         self.finish('A', ok=False)
         self.release('C')
@@ -219,7 +219,7 @@ class LinksAndRecovery(ExternalCase):
         self.end('cancel2', 'cancelled')
         self.external('again', permission='perm')
         self.assertEqual(self.sql('SELECT used_by FROM retry_permission'), [('again',)])
-        self.denied('разрешения нет или оно использовано', 'reserve', 'cto',
+        self.denied('permission missing or already used', 'reserve', 'cto',
                     **self.claim('duplicate', permission='perm'))
 
     def test_offline_restore_and_accounting(self):
@@ -229,20 +229,20 @@ class LinksAndRecovery(ExternalCase):
         self.external('unconfirmed', permission='perm')
         self.cmd('mark-unknown', 'cto', reservation='unconfirmed')
         self.end('known', 'completed', task='other')
-        # Отдельный журнал среды. У unconfirmed нет свидетельства старта или конца.
+        # Separate harness log. No evidence that unconfirmed started or ended.
         runtime = {'cancel': ('run-cancel', 'cancelled'), 'known': ('run-known', 'completed')}
         expected = self.status()
         original_inode = self.db.stat().st_ino
         evidence = self.db.parent / 'evidence'
         evidence.mkdir(mode=0o700)
-        # Процессы остановлены. Копируем согласованный комплект, который больше никто не меняет.
+        # After stopping all processes, copy a consistent set of files with no writers.
         for suffix in ('', '-wal', '-shm'):
             source = Path(str(self.db) + suffix)
             if source.exists():
                 source.rename(evidence / source.name)
         journal = evidence / self.db.name
         with contextlib.closing(consult.connect(snap, 'ro')) as src:
-            # В тесте держим файл оригинала на диске, как при настоящем откате.
+            # Keep the original file on disk as in a real rollback.
             self.db.touch(mode=0o600)
             with contextlib.closing(consult.connect(self.db, 'rw')) as dst:
                 src.backup(dst)
@@ -256,7 +256,7 @@ class LinksAndRecovery(ExternalCase):
             args = json.loads(payload)
             command = args.pop('command')
             code, result = call(argv(self.db, command, dict(**args, event_id=event_id, now=at)))
-            self.assertEqual(code, 0, result)  # результат никуда не передаётся для запуска
+            self.assertEqual(code, 0, result)  # The result never triggers a real call.
         runs = self.sql("SELECT reservation_id, run_id, outcome FROM attempt WHERE state='finished'")
         self.assertEqual({rid: (run, outcome) for rid, run, outcome in runs}, runtime)
         self.assertEqual(self.sql("SELECT reservation_id FROM attempt WHERE state='unknown'"),

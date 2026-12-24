@@ -1,81 +1,81 @@
-# Общие правила Crew
+# Crew working agreements
 
-[Команда](CREW.md) · Уровень 2. Решения и контроль запусков остаются за участниками. [Инструменты](tools/README.md) помогают вести локальный учёт.
+[Directory](CREW.md) · Level 2. Participants make decisions and control launches. [Tools](tools/README.md) help track work locally.
 
-## Что записать при старте
+## Starting decisions
 
-Владелец выбирает три параметра независимо. Сохрани все три в плане, при возобновлении сверь прежний выбор. Умолчаний нет. CTO обосновывает рекомендацию и согласует с владельцем смену модели.
+The owner makes three independent choices. Record all three in the plan and check them on resume. There are no defaults. The CTO explains the recommendation and obtains the owner’s agreement before switching coordination models.
 
-| Модель | Кто составляет план и ведёт зависимости | Как обращаться к коллеге | Кто принимает результат и обращается к владельцу |
-|---|---|---|---|
-| Централизованная | CTO | Вопрос, ответ и передача подзадачи через CTO. Вызывает CTO | CTO |
-| Децентрализованная | Исполнитель | Напрямую. Вызывает инициатор | Ведущий исполнитель |
-| Гибридная | План вместе с CTO, зависимости ведёт CTO | Консультация напрямую, вызывает инициатор. Подзадача по согласованию с CTO | CTO |
+| Model | Planning and dependencies | Consulting and assigning | Acceptance and owner contact |
+| --- | --- | --- | --- |
+| Centralized | CTO | CTO routes questions, answers and assignments and initiates calls | CTO |
+| Decentralized | Assignee | Direct, initiated by requester | Lead assignee |
+| Hybrid | Plan jointly with CTO, who manages dependencies | Requester consults directly and agrees assignments with CTO | CTO |
 
-**Участие в плане.** При A владелец утверждает план и каждое расширение. При B утверждает первый полный план, дальше команда правит его в рамках поручения. При C команда планирует самостоятельно в тех же границах.
+**Planning participation.** A requires approval of the plan and each expansion. B requires approval of the first complete plan and permits revisions within scope. C lets the team plan independently within scope.
 
-**Вовлечённость в сессию** определяет согласование модели ИИ и превышения бюджета. Её выбирают явно. Молчание и A/B/C этого выбора не заменяют.
+**Session involvement** governs AI model approval and budget overruns. Ask explicitly. Neither silence nor A/B/C settles this choice.
 
-**Формат.** Lite — один ответственный с возможностью консультации и ревью. Full — отдельные подзадачи, исполнители и результаты. Переход Lite → Full при любом режиме требует рекомендации CTO и явного согласия владельца.
+**Format.** Lite has one accountable contributor who may consult and request review. Full has separate subtasks, contributors and deliverables. Switching from Lite to Full always requires a CTO recommendation and explicit owner agreement.
 
-Ответственный за план сохраняет [план задачи](templates/plan.yaml) в согласованном каталоге проекта по пути `tasks/<task_id>/plan.yaml`. В плане укажи ID, цель, версию, критерии, три выбора, формат, ответственного, ведущего, зависимости, проверяющего и принимающего. Запиши границы доступа, сроки, бюджет по назначениям, плановые пары модели и effort, решения и основания. Храни историю переходов, открытые вопросы и ссылки на результаты.
+The planner saves the [plan](templates/plan.yaml) at `tasks/<task_id>/plan.yaml` in the agreed project directory. Include ID, goal, version, criteria, all three choices, format, responsibilities, lead, dependencies, reviewer and acceptor. Record access boundaries, deadlines, budget by purpose, planned models and effort, decisions and rationale. Maintain transition history, open questions and result links.
 
-В децентрализованной модели ведущий — назначенный владельцем исполнитель исходного поручения. Если владелец указал нескольких без ведущего, до перехода в READY они выбирают одного из своего состава и фиксируют согласие в плане. При разногласии запрашивают решение владельца по E3. При замене указывают причину, момент передачи и нового ведущего. Во всех случаях автор и соавторы исключены из независимого ревью своего результата.
+Under decentralized coordination, the owner’s original assignee leads. If several were named without a lead, they choose one of their number and record agreement before READY. Escalate disagreement to the owner via E3. For replacement, record why, when and who takes over. Authors and coauthors cannot independently review their own output in any model.
 
-## Навыки и доступ
+## Skills and access
 
-Для каждой задачи и подзадачи оцени потребность в навыках. Обратись к [куратору](skills/README.md), если навык затребован, процедура обязательна, цена ошибки высока, работа сложна или неопределённа, штатного регламента недостаточно, есть подходящий проверенный навык либо предыдущая попытка не дала результата. В остальных случаях достаточно регламента. Укажи основание. При изменениях пересмотри выбор.
+Assess skill needs for each task and subtask. Ask a [curator](skills/README.md) when a skill was requested, a procedure is mandatory, mistakes would be costly, work is complex or uncertain, routine guidance falls short, a suitable verified skill exists or a previous attempt failed. Otherwise follow the practice guide. Record why and reassess when conditions change.
 
-Куратор сверяет данные, обязательные процедуры, пригодность и стоимость, подбирает минимальный достаточный набор. Проверенные входные данные можно использовать повторно. Для подключения требуется проверка специалиста по безопасности для данной версии и условий. Пробелы сообщай куратору, общий реестр потребностей ведёт CTO.
+The curator checks data, mandatory procedures, fit and cost and selects the smallest adequate set. Reuse verified inputs. Security must review the exact version and conditions before use. Report gaps to the curator. The CTO tracks needs across the team.
 
-Чужую память можно только читать в разрешённых каталогах и пределах задачи. Владелец карточки определяет видимость при создании и пересмотре. Личные, неоднозначные и неразмеченные записи закрыты (`private`). Для `project` нужны участие в указанном проекте и право доступа. Для `crew` нужны полномочия на чтение. Смешанные сведения разделяй. Если подтвердить права нельзя, пропусти поиск в чужой памяти.
+Read colleagues’ memory only within authorized directories and task scope. The card owner sets visibility on creation and review. Personal, ambiguous and unlabeled entries are `private`. For `project`, require membership and access to the specified project. For `crew`, require read permission. Separate mixed content. Skip searches of others’ memory when permission cannot be verified.
 
-Для закрытых проектов действует договорённость участников. Прямое чтение за пределами разрешённого технически может оставаться возможным. Согласуй конкретный проект, участников, доступные материалы и место обмена. Соблюдай действующие ограничения проекта и среды. Переписку храни до приёмки, после неё оставь решение, источник и учёт запусков. Удаление согласуй отдельно.
+For closed projects, agree on the exact project, participants, permitted material and exchange location. Technical readability can exceed authorization. Respect project and environment restrictions. Keep correspondence through acceptance, then retain the decision, source and run records. Agree on deletion separately.
 
-## Консультация и восстановление
+## Consultation and recovery
 
-1. Проверь разрешённую подборку. Если ответ актуален и проверяем, запиши источник и дату. При частичном ответе запроси только недостающее. Если читать подборку нельзя, используй разрешённый маршрут вопроса.
-2. Запиши проект, задачу, ID и версию вопроса, инициатора, получателя, маршрут, зависимость, срок проверки и минимум контекста. Ответ идёт тем же маршрутом обратно. Инициатор проверяет его и фиксирует решение один раз на актуальную версию.
-3. После записи можно послать подтверждённой работающей сессии метку и ID. На старте, при возобновлении и перед зависимым шагом проверь файлы. Потеря сигнала не повод для второго вызова. Остановленную сессию автоматически не возобновляй.
-4. Резервный вызов возможен только при блокировке, свободном вопросе, явном праве вызова, согласованной паре, бюджете и месте в квоте. До вызова закрепи попытку. Если адресат уже взял вопрос или ответил, не вызывай его снова. Право не переходит к другой сессии автоматически.
-5. При перезапуске или наступлении срока ответственный за вызов сверяет ответ и состояние попытки. Есть ответ — проверь его, даже после сбоя. Работа идёт — жди. Если завершение подтверждено, включая связанные субагенты, а ответа нет, закрой попытку с указанием основания. Если статус неизвестен, обратись по E3 и не повторяй вызов. Таймер, закрытое окно и отсутствие ID запуска не доказывают завершение.
-6. Только при подтверждённом техническом сбое без результата ответственный за вызов может явно назначить **один повтор** по тому же вопросу. Проверь актуальность блокировки и все условия запуска снова. Сохрани ID вопроса, следующий номер попытки и причину. Дальнейшие повторы требуют отдельного решения владельца. Поздний ответ сохрани с исходным номером без автоматического применения.
+1. Check the authorized collection. Record the source and date of a current, verifiable answer. Ask only for missing information. If reading is prohibited, use the permitted consultation route.
+2. Record project, task, question ID and version, initiator, recipient, route, dependency, check deadline and minimal context. Return the answer along the same route. The initiator verifies it and records a decision once per current version.
+3. After recording, you may send a marker and ID to a confirmed running session. Check files at startup, on resume and before dependent steps. A lost signal never justifies a second launch. Do not automatically restart stopped sessions.
+4. A fallback launch requires a blocker, an unclaimed question, explicit launch authority, an agreed model and effort, budget and capacity. Reserve the attempt first. If the recipient has claimed or answered the question, do not call again. Authority never transfers automatically.
+5. After restart or at the check deadline, the launcher checks the answer and attempt. Verify any answer even after failure. Wait for ongoing work. Close a confirmed completed attempt without an answer only after checking nested agents, recording the reason. Escalate unknown status via E3 without retrying. A timer, closed window or missing run ID proves nothing about completion.
+6. Only a confirmed technical failure without a result permits the launcher to authorize **one retry** on the same question. Recheck the blocker and every launch condition. Keep the question ID and record the next attempt number and reason. Further attempts require a separate owner decision. Retain late answers under their original attempt without applying them automatically.
 
-При маршруте через CTO вопрос и ответ сначала получает CTO. QA принимает вопрос только после передачи от CTO. Архитектор проверяет ответ только после обратной передачи от CTO. Записывай текущего держателя и следующего адресата при каждом переходе. После сбоя возобновляй с последнего подтверждённого перехода.
+On a CTO route, the CTO receives both question and answer first. For example, QA takes a question only after CTO forwarding and the architect verifies the response only after the CTO routes it back. Record current holder and next recipient at each handoff. Recover from the last confirmed handoff.
 
-Если фоновые участники заняли все места и каждому нужен вложенный вызов, сохрани вопрос и точку продолжения, передай ожидание ответственному за зависимости и заверши фоновую работу. Место освобождается только после подтверждения завершения. Возобновление новым запуском требует отдельного учёта и полномочий.
+If all background slots are occupied and each participant needs a nested call, save the question and resume point, notify the dependency owner of the wait and end background work. Release capacity only on confirmed completion. A new launch to resume requires fresh accounting and authority.
 
-## Модель, лимиты и расход
+## Models, limits and usage
 
-Инициатор рекомендует доступную модель и уровень усилий по сложности и цене ошибки. Укажи цель, способ проверки, пару и основание. Соблюдай согласованный режим выбора и бюджет.
+The initiator recommends an available model and effort based on complexity and cost of error. Record purpose, verification, pairing and rationale. Respect the agreed approval process and budget.
 
-| Выбор владельца | Модель и effort | Когда израсходованы план и резерв |
-|---|---|---|
-| Вовлечён | Утверждает пары вместе с планом и отдельно каждую новую или изменённую пару | Каждое превышение согласовать заранее |
-| Не вовлечён | Инициатор действует в границах утверждённых параметров. Отклонения согласует заранее | Один дополнительный запуск на всю задачу без доплаты, с записью причины и уведомлением. Следующий согласовать |
+| Owner | Model and effort | After plan and reserves run out |
+| --- | --- | --- |
+| Involved | Approves pairs with the plan and each new or changed pair separately | Prior approval for every overrun |
+| Uninvolved | Initiator works within approved parameters and obtains prior approval for deviations | One additional launch per task at no extra charge, with reason recorded and owner notified. Obtain approval for the next |
 
-Если выбор неизвестен или нужна доплата, до превышения запроси решение. Исключение не даёт второго повтора. Оно действует, только когда исчерпан весь бюджет задачи. Пока у другой строки есть свободный запуск, остановить шаг и согласовать бюджет.
+If involvement is unknown or additional payment is needed, ask before exceeding budget. The exception cannot authorize a second retry and applies only after the entire task budget is spent. If another allocation has capacity, pause the affected step and agree on budget.
 
-- **Бюджет задачи** равен сумме плановых запусков и явных резервов. У каждого резерва своё назначение. Технический повтор не расходует резерв ревью. Учитывай каждый состоявшийся запуск один раз, включая неудачные и вложенные. Перезапуск сессии не обнуляет расход. Чтение карточки, уведомление и ответ уже открытой сессии не добавляют запусков субагента.
-- **Параллельность.** Заранее зафиксируй общий предел одновременных фоновых участников для всех сессий одной квоты, включая вложенные вызовы. Превышение согласуй с владельцем.
-- **Токены** учитывай по проекту, задаче, аватару, виду работы и запуску. Различай плановые и фактические параметры. При общем измерении запиши итог один раз. Отметь фактическое значение как `exact`, оценку как `estimated`, неизвестное как `unavailable` и `null`.
+- **Task budget** equals planned launches plus explicit reserves. Give each reserve a purpose. Keep technical retries separate from review reserves. Count every actual launch once, including failed and nested calls. Restarting a session preserves usage. Reading a card, notifying someone or getting a reply from an open session consumes no new launch.
+- **Concurrency.** Agree a shared background limit across sessions on the same quota, including nested calls. Obtain owner agreement to exceed it.
+- **Tokens.** Track by project, task, role, activity and run. Distinguish planned and actual settings. Record an aggregate only once. Label measurements `exact`, estimates `estimated` and missing values `unavailable` with `null`.
 
-## Статусы и блокировки
+## Status and blockers
 
-Ответственный за план создаёт `PLANNED`. Ответственный за зависимости подтверждает `READY`. Исполнитель ставит `IN_PROGRESS`, после самопроверки передаёт результат в `IN_REVIEW` или сразу в `IN_ACCEPTANCE`, если ревью не требуется и не запланировано. Проверяющий передаёт результат на приёмку. Проверяющий или принимающий возвращает на доработку в `IN_PROGRESS` с причиной. Принимающий подтверждает `DONE` либо, если допустимые способы исчерпаны, `FAILED`. Исходную задачу отменяет владелец, подзадачу в пределах полномочий может отменить ответственный за план (`CANCELLED`). Записывай автора, время, обе стадии и основание.
+The planner creates `PLANNED`. The dependency owner confirms `READY`. The assignee sets `IN_PROGRESS` and, after self-check, submits for `IN_REVIEW` or directly for `IN_ACCEPTANCE` when review is neither required nor planned. The reviewer submits for acceptance. Reviewer or acceptor may return work to `IN_PROGRESS` with reasons. The acceptor confirms `DONE` or `FAILED` when permitted options are exhausted. The owner cancels the original task. The planner can cancel a subtask within authority (`CANCELLED`). Record actor, time, both stages and reason.
 
-Блокировку веди отдельно от стадии. Ответственный за стадию или зависимости фиксирует причину, затронутые работы, исполнителя и условие снятия. Ответственный за стадию проверяет устранение и снимает блокировку. Продолжай независимую работу. При взаимном ожидании останови цепочку и передай вопрос ответственному за зависимости.
+Track blockers separately. The stage or dependency owner records cause, affected work, assignee and resolution condition. The stage owner verifies resolution and clears the blocker. Continue independent work. Break circular waits and refer them to the dependency owner.
 
-- E1 — реши в пределах поручения и запиши результат.
-- E2 — сообщи владельцу о риске для срока, качества или нескольких работ и принятых мерах.
-- E3 — через ответственного по таблице запроси решение владельца. Укажи последствия, проверенное, варианты и рекомендацию. Приостанови зависимую часть. Молчание не даёт разрешения.
+- E1 — resolve within scope and record the result.
+- E2 — notify the owner of schedule, quality or cross-task risks and actions taken.
+- E3 — have the designated contact request an owner decision with impact, evidence, options and recommendation. Pause the dependent step. Silence grants no permission.
 
-## Ревью и приёмка
+## Review and acceptance
 
-При планировании каждой части и общего результата оцени необходимость независимого ревью. Оно обязательно по требованию владельца или проекта, при высокой цене ошибки, влиянии на безопасность, риске потери данных, существенном архитектурном решении, сложной логике, существенной неопределённости, повторной существенной ошибке либо риске несовместимости частей.
+Assess independent review for each part and the combined result during planning. Require it for owner or project mandates, costly errors, security impact, data loss risk, significant architecture decisions, complex logic, substantial uncertainty, repeated material errors or potential integration incompatibility.
 
-Принимающий назначает компетентного участника, который не готовил результат. Независимое ревью проходит в чистой сессии другого аватара. Укажи версию, проверенные критерии, доказательства и пределы проверки. Для каждого замечания сохрани ID, уровень, автора, проверяющего, ожидание, факт, влияние, рекомендацию и историю статусов. Исправляет автор, подтверждает независимый проверяющий.
+The acceptor appoints a qualified nonauthor. A different role reviews independently in a clean session. Record version, criteria checked, evidence and limits. For each finding, record ID, severity, author, reviewer, expectation, observation, impact, recommendation and status history. The author fixes it and the independent reviewer confirms.
 
-При `CHANGES_REQUIRED` верни результат на доработку, при `INCONCLUSIVE` оставь на ревью. Для приёмки нужны самопроверка и все обязательные заключения `PASSED` либо `PASSED_WITH_COMMENTS` по текущей версии. Открытые Critical, Major и пробелы по обязательным критериям препятствуют приёмке. Для отложенных Minor укажи причину, ответственного и следующий шаг. Suggestion остаётся рекомендацией.
+Return `CHANGES_REQUIRED` for rework. Keep `INCONCLUSIVE` in review. Acceptance requires self-check and all required reviews at `PASSED` or `PASSED_WITH_COMMENTS` on the current version. Open Critical or Major findings and missing mandatory evidence block acceptance. Give deferred Minor findings a reason, owner and next step. Suggestions are advisory.
 
-Принимающий сверяет критерии, доказательства и совместимость обязательных частей. Общий результат принимает отдельно. Фиксирует ID, версию, имя, время, решение, основания и остаточные риски.
+The acceptor checks criteria, evidence and compatibility of required parts. Accept the combined result separately. Record ID, version, name, time, decision, grounds and residual risks.

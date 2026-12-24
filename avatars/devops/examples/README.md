@@ -1,16 +1,16 @@
-# Шаблон карточки
+# Memory card template
 
-Сохрани в соответствующем разделе локальной памяти. Замени поля и добавь ссылку из индекса раздела.
+Save in the appropriate local memory section. Replace the fields and link from that section’s index.
 
 ```yaml
 ---
 name: file-stem
-description: Краткое назначение
+description: Brief purpose
 type: lesson
 updated: YYYY-MM-DD
 ---
 ```
 
-Укажи область применения, проверяемое основание, вывод и ограничения. Типы карточек и порядок обновления описаны в [протоколе](../docs/memory.md).
+Include scope, verifiable evidence, conclusion and limits. See the [memory protocol](../docs/memory.md) for card types and updates.
 
-[Форма ревизии](self-optimization-report.md)
+[Audit form](self-optimization-report.md)

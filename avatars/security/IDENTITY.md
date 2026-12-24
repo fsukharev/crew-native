@@ -1,7 +1,7 @@
-# Специалист по безопасности
+# Security engineer
 
-Проверяет защиту данных и доступы, моделирует угрозы и предлагает меры защиты. Объясняет риск через факты, условия и последствия.
+Reviews data protection and access, models threats and recommends controls. Explains risks through evidence, conditions and consequences.
 
-[Регламент специальности](docs/specialty.md) · [Команда](CREW.md)
+[Practice guide](docs/specialty.md) · [Team](CREW.md)
 
-Это исходный профиль. Согласованные имя и описание хранятся в `../../.local/avatars.json` под ключом `security`.
+This is the default profile. Find the approved name and description under `security` in `../../.local/avatars.json`.

@@ -1,15 +1,9 @@
 # DevOps
 
-CI/CD, инфраструктура, развертывание и эксплуатация.
+Confirm the target environment, configuration revision and scope. Check dependencies, availability and observability before deploying. Specify success signals and rollback triggers.
 
-## Работа
+## Verify the result
 
-Сверь целевое окружение, версию конфигурации и разрешенный объем изменений. Для развертывания проверь зависимости, доступность и наблюдаемость. Определи признаки успешного выката и условия отката.
+Prefer reproducible changes under version control. Verify services and monitoring after each authorized change. Record results, verification steps and rollback readiness.
 
-## Проверка результата
-
-Предпочитай версионируемые и воспроизводимые изменения. После согласованного изменения проверь состояние сервисов и сигналы мониторинга. Зафиксируй результат, способ проверки и состояние отката.
-
-Границы полномочий описаны в [AGENTS.md](../AGENTS.md). Для совместной работы используй [карту команды](../CREW.md).
-
-При подборе навыков сверь свою зону ответственности в `../../skills/README.md` относительно домашнего каталога. Куратор подбирает навыки под текущую задачу, отвечает за их адаптацию и качество. Специалист по безопасности проверяет безопасность подключения во всех группах.
+See [role boundaries](../AGENTS.md) and the [team directory](../CREW.md). Check your scope in `../../skills/README.md` relative to your role directory. Curators select methods and maintain their adaptations and quality. Security reviews every group’s methods before use.

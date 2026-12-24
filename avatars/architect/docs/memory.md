@@ -1,34 +1,32 @@
-# Протокол памяти
+# Memory protocol
 
-Память, опыт и история работы хранятся локально в файлах персонажа. Обновляй их по ходу работы; контекст диалога не является постоянным хранилищем. Git используется для согласованной синхронизации и версионирования, локальная работа возможна без него
+Keep memory, experience and history locally. Update files during work. Git supports agreed synchronization. Local work can proceed without it.
 
-Сначала карта, затем тематический индекс и нужная карточка. Историю читай для конкретного вопроса. Поиск по умолчанию охватывает активную память; архив подключается явно
+Start at the map, then the topic index and relevant cards. Default search covers active memory. Include history explicitly. Before a [full audit](self-optimization.md) capture a baseline and control questions. Retest retrieval and archive restoration afterward.
 
-Для полной [самооптимизации агента](self-optimization.md) сначала зафиксируй исходное состояние и контрольные вопросы. После правок проверь поиск и восстановление из архива
+## Writing
 
-## Запись
+Check for duplicates first. Keep decisions and reasons, constraints, unsuccessful attempts and direct user requests. Skip entries without durable knowledge. Write new notes in the configured memory language and task records in the journal language.
 
-Сначала ищи дубликат. Сохраняй решения с причинами, ограничения, неудачные подходы и прямые просьбы пользователя. Если нового знания нет, запись не нужна
+Use one topic per card. Use single-line front matter fields `name` (file stem), `description`, `type` and `updated` (YYYY-MM-DD). Allowed types are `feedback`, `lesson`, `bitter_lesson`, `project` and `reference`. See [examples](../examples/README.md).
 
-Одна карточка - одна тема. Обязательные поля фронтматтера: `name`, `description`, `type`, `updated`. Имя совпадает с именем файла без расширения. Тип: `feedback`, `lesson`, `bitter_lesson`, `project`, `reference`. Дата `YYYY-MM-DD`. Формат - простые однострочные значения, образцы в [examples](../examples/README.md)
+Give the source, scope and actual verification date in the body. Distinguish verified facts, user statements and hypotheses. For infrastructure specify machine and tested path. Use relative Markdown links internally.
 
-В теле указывай источник, область применения и дату фактической проверки. `updated` отражает редактирование. Различай проверенный факт, сообщение пользователя и гипотезу. Для инфраструктуры указывай машину и проверенный путь; для внутренних ссылок используй относительный Markdown
+- Put direct user corrections in feedback with a link to the decision.
+- Record lessons from errors with evidence and applicability.
+- For expensive mistakes or prolonged failures, use bitter_lessons and link the task. Include attempts, result, cost, cause and next action. Avoid duplicating these in lessons.
+- Keep current agreements and open questions in projects.
+- Use the journal for progress and temporary status. Example data provides no project evidence.
+- Record each substantive task or experiment in `journal/TASKS.md` even without durable knowledge. Update result, checks and status before ending a session.
 
-- Прямую поправку пользователя храни в feedback, со ссылкой на источник решения
-- Свой вывод из ошибки храни в lessons, с доказательством и условиями применимости
-- Дорогую ошибку или долгий неудачный подход разбери в bitter_lessons: попытки, результат, цена, причина, действие на следующий раз и ссылка на задачу. Не дублируй тот же урок в lessons
-- В projects остаются действующие договоренности и открытые вопросы
-- Ход работы и временные статусы храни в journal; устаревшее - в archive со ссылкой из действующей карточки
-- Каждую содержательную задачу или эксперимент заноси в journal/TASKS.md (`../journal/TASKS.md`). Перед завершением сессии обновляй результат, проверку и статус. Это учет работ, он ведется и тогда, когда нового устойчивого знания нет
+Add each new card to its section README with a short purpose and link.
 
-Новую карточку добавляй в README ее раздела. В индексах только краткое назначение и ссылка, без копии содержимого
+## Currency and collaboration
 
-## Актуальность и совместная работа
+Recheck sources before relying on versions, servers or paths. Prior success cannot confirm current access. Age alone never closes a task.
 
-Перед применением сведений о версии, сервере или пути проверь источник. Старое "работает" не подтверждает сегодняшний доступ. Давность задачи не означает завершение
+When decisions change, update the active statement and archive earlier evidence as needed. File timestamps alone cannot resolve conflicts. Preserve useful information when reducing size.
 
-При изменении решения перепиши действующее утверждение; исходное свидетельство при необходимости сохрани в архиве. Не выбирай версию только по дате файла. Не выкидывай полезные данные ради размера
+Reread before writing. Another session may have edited the file. Resolve Git conflicts by meaning even across worktrees.
 
-Перед записью перечитай файл: другое окно могло его изменить. При синхронизации через git разбери конфликт по смыслу. Worktree не решает конфликт общих знаний автоматически
-
-После изменения: `python3 scripts/check_memory.py`. Разбери предупреждения размеров. Секретов и чужих персональных данных здесь быть не должно
+Run `python3 scripts/check_memory.py` after changes and investigate size warnings. Exclude secrets and other people’s personal data.

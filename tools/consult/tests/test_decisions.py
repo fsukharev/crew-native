@@ -1,4 +1,4 @@
-"""Синтетические проверки локального журнала."""
+"""Synthetic tests for the local consultation log."""
 import contextlib
 import io
 import json
@@ -14,8 +14,8 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_consult import SHA, Base, RUN, argv, call, consult, line  # noqa: E402
 
-UNREVIEWED = 'есть неразобранный поздний ответ'
-NO_RIGHTS = 'нет полномочий: '
+UNREVIEWED = 'unreviewed late answer'
+NO_RIGHTS = 'unauthorized: '
 
 
 def call_raw(arguments):
@@ -46,7 +46,7 @@ class Case(Base):
         return self.cmd('route-late-answer', actor, attempt=attempt, **self.q(**key))
 
     def review(self, actor, attempt=1, verdict='accepted_info', **key):
-        return self.cmd('review-late', actor, attempt=attempt, verdict=verdict, basis='сверено',
+        return self.cmd('review-late', actor, attempt=attempt, verdict=verdict, basis='checked',
                         **self.q(**key))
 
 
@@ -54,7 +54,7 @@ class LateAnswers(Case):
 
 
     def test_answer_of_closed_version_blocks_until_reviewed(self):
-        # оба порядка ответ до отмены и после открытия новой версии
+        # Test answers that arrive before cancellation and after opening a new version.
         for task, answer_first in (('A', True), ('B', False)):
             with self.subTest(answer_first=answer_first):
                 self.add_task(task)
@@ -77,8 +77,8 @@ class LateAnswers(Case):
                 self.assertTrue(self.review('architect', task=task)['reviewed'])
                 self.expect('cancelled', None, 1, 0, spent, task=task)
                 self.expect('sent_to_qa', 'qa', None, 0, spent, task=task, version=2)
-                # разбор снимает блокировку, но не правила повтора
-                self.denied('требует --decision-ref', 'reserve', 'cto',
+                # Review clears the block. Retry rules still apply.
+                self.denied('requires --decision-ref', 'reserve', 'cto',
                             **{**claim, 'decision_ref': None})
                 self.cmd('reserve', 'cto', **claim)
                 self.expect('taken', 'qa', 2, 1, spent + 1, task=task, version=2)
@@ -94,7 +94,7 @@ class LateAnswers(Case):
         self.review('cto')
         self.review('architect')
         self.open(version=2)
-        self.denied('нужно разрешение владельца', 'reserve', 'cto',
+        self.denied('owner permission required', 'reserve', 'cto',
                     **self.reserve_args('r2', version=2, decision_ref='D'))
         self.grant(2, version=2)
         self.reserve('r2', version=2, permission='perm')
@@ -112,16 +112,16 @@ class LateAnswers(Case):
 
     def test_review_order_and_roles_via_cto(self):
         self.late_after_cancel()
-        self.denied('ответ не передан на проверку', 'review-late', 'cto', **self.review_args())
+        self.denied('answer has not been routed for review', 'review-late', 'cto', **self.review_args())
         self.route_late()
         for actor in ('qa', 'owner'):
             self.denied(NO_RIGHTS + actor, 'review-late', actor, **self.review_args())
-        self.denied('сначала нужен разбор CTO', 'review-late', 'architect', **self.review_args())
+        self.denied('CTO review required first', 'review-late', 'architect', **self.review_args())
         self.review('cto')
-        self.denied('разбор CTO уже записан', 'review-late', 'cto', **self.review_args())
+        self.denied('CTO review already recorded', 'review-late', 'cto', **self.review_args())
         self.review('architect', verdict='rejected')
         for actor in ('cto', 'architect'):
-            self.denied('ответ уже разобран', 'review-late', actor, **self.review_args())
+            self.denied('answer already reviewed', 'review-late', actor, **self.review_args())
         answer, = self.question()['answers']
         self.assertEqual([answer[k] for k in ('reviewed', 'verdict', 'cto_verdict', 'applied')],
                          [1, 'rejected', 'accepted_info', 0])
@@ -135,7 +135,7 @@ class LateAnswers(Case):
         self.denied(UNREVIEWED, 'reserve', 'cto', **self.reserve_args('next', decision_ref='D'))
         self.review('cto')
         self.review('architect', verdict='rejected')
-        self.denied('требует --decision-ref', 'reserve', 'cto', **self.reserve_args('next'))
+        self.denied('requires --decision-ref', 'reserve', 'cto', **self.reserve_args('next'))
         self.reserve('next', decision_ref='D')
         self.assertEqual(self.sql('SELECT current, applied FROM answer'), [(0, 0)])
         self.release('next')
@@ -147,7 +147,7 @@ class LateAnswers(Case):
         self.add_task('partial', 'true', [partial])
         self.open('partial')
         args = self.reserve_args('x', task='partial')
-        self.denied('нет подходящей строки', 'reserve', 'cto', **args)
+        self.denied('no matching budget line', 'reserve', 'cto', **args)
         self.cmd('set-budget', 'cto', root_task='partial', plan_version=2, decision_ref='D',
                  line=[line('pair', 'consult', 0)])
         self.cmd('reserve', 'cto', **{**args, 'plan_version': 2})
@@ -160,12 +160,12 @@ class LateAnswers(Case):
             task = f'negative-{index}'
             self.add_task(task, 'false', lines)
             self.open(task)
-            self.denied('согласованной пары', 'reserve', 'cto',
+            self.denied('approved configuration', 'reserve', 'cto',
                         **self.reserve_args(task, task=task, reason='D'))
         self.add_task('extra', 'false', [line('consult', 'consult', 0)])
         self.open('extra')
         for field in ('avatar', 'harness', 'model', 'effort'):
-            self.denied('согласованной пары', 'reserve', 'cto',
+            self.denied('approved configuration', 'reserve', 'cto',
                         **self.reserve_args('x', task='extra', reason='D', **{field: 'other'}))
         self.reserve('ok', task='extra', reason='D')
         self.expect('taken', 'qa', 1, 1, 1, task='extra')
@@ -178,7 +178,7 @@ class LateAnswers(Case):
                     self.add_task(task)
                     self.open(task, route=route)
                     self.cmd('take', 'qa', reservation=task, **self.q(task))
-                    self.cmd('refuse', 'qa', reservation=task, basis='отказ', **self.q(task))
+                    self.cmd('refuse', 'qa', reservation=task, basis='refused', **self.q(task))
                     self.answer(task)
                     out = self.cmd('route-late-answer', sender, info_only=True, attempt=1,
                                    **self.q(task))
@@ -205,7 +205,7 @@ class LateAnswers(Case):
         self.expect('cancelled', None, 1, 1, 1)
 
     def test_route_from_sent_to_qa_after_release(self):
-        # прежний тупик: release, затем ответ QA
+        # Regression case where a QA answer after release blocked further progress.
         self.open()
         self.reserve('r1')
         self.release('r1')
@@ -213,7 +213,7 @@ class LateAnswers(Case):
         self.denied(UNREVIEWED, 'reserve', 'cto', **self.reserve_args('r2'))
         self.route_late()
         self.expect('answer_at_cto', 'cto', 1, 0, 0)
-        self.denied('ответ идёт по маршруту', 'review-late', 'cto', **self.review_args())
+        self.denied('answer is on its way', 'review-late', 'cto', **self.review_args())
         self.cmd('forward', 'cto', **self.q())
         self.decide()
         self.expect('checked', 'architect', 1, 0, 0)
@@ -263,12 +263,12 @@ class NoAnswer(Case):
 
 
     CLOSE = {'decision_ref': 'D', 'risk_note': 'r', 'basis': 'b'}
-    OWNER = 'нужно разрешение владельца'
+    OWNER = 'owner permission required'
 
     def owner_only_then_retry(self, spent):
         self.assertEqual(self.question()['retry_basis'], 'owner_closed_unknown')
         self.denied(self.OWNER, 'reserve', 'cto',
-                    **self.reserve_args('next', decision_ref='ссылка CTO'))
+                    **self.reserve_args('next', decision_ref='CTO reference'))
         self.grant(2)
         self.reserve('next', permission='perm')
         self.expect('taken', 'qa', 2, 1, spent + 1)
@@ -276,7 +276,7 @@ class NoAnswer(Case):
     def test_d3_session_unknown_then_owner_close(self):
         self.open()
         self.cmd('take', 'qa', reservation='s', **self.q())
-        self.denied('недопустимо из состояния started', 'owner-close', 'owner', reservation='s',
+        self.denied('invalid transition from started', 'owner-close', 'owner', reservation='s',
                     **self.CLOSE)
         self.cmd('end-session', 'qa', reservation='s', outcome='unknown', evidence='e')
         self.assertEqual(self.attempt('s'), ('unknown', 'unknown', 0, 0))
@@ -295,14 +295,14 @@ class NoAnswer(Case):
             self.cmd('end-session', 'qa', reservation='s', outcome=outcome, evidence='e')
         self.expect('retry_pending', 'cto', 1, 0, 0)
         self.assertEqual(self.question()['retry_basis'], 'technical_failure')
-        self.denied('сессия уже закрыта', 'end-session', 'qa', reservation='s',
+        self.denied('session already closed', 'end-session', 'qa', reservation='s',
                     outcome='unknown', evidence='e')
 
     def test_d3_finish_undetermined_then_owner_close(self):
         self.open()
         self.reserve('r1')
         self.confirm('r1')
-        # судьба дочерних неизвестна: это и есть «неизвестно», подтверждение не требуется
+        # Unknown child status qualifies as unknown without confirmation.
         self.finish('r1', 'undetermined', children_confirmed=False)
         self.assertEqual(self.attempt('r1'), ('unknown', 'undetermined', 0, 0))
         self.expect('taken', 'qa', 1, 1, 1)
@@ -329,13 +329,13 @@ class NoAnswer(Case):
                 self.confirm('r1')
                 self.finish('r1', outcome)
                 self.expect('taken', 'qa', 1, 0, 1)
-                self.denied('reserve из taken', 'reserve', 'cto',
+                self.denied('reserve from taken', 'reserve', 'cto',
                             **self.reserve_args('next', decision_ref='D'))
                 self.owner_close('r1')
-                # конец запуска известен: попытка остаётся finished
+                # The run has ended, so the attempt stays finished.
                 self.assertEqual(self.attempt('r1'), ('finished', outcome, 0, 1))
                 self.expect('retry_pending', 'cto', 1, 0, 1)
-                self.denied('недопустимо из состояния finished', 'owner-close', 'owner',
+                self.denied('invalid transition from finished', 'owner-close', 'owner',
                             reservation='r1', **self.CLOSE)
                 self.owner_only_then_retry(1)
 
@@ -355,13 +355,13 @@ class NoAnswer(Case):
         self.finish('r1', 'completed')
         self.assertFalse(self.answer('r1')['late'])
         self.expect('answer_at_cto', 'cto', 1, 0, 1)
-        self.denied('недопустимо из состояния finished', 'owner-close', 'owner', reservation='r1',
+        self.denied('invalid transition from finished', 'owner-close', 'owner', reservation='r1',
                     **self.CLOSE)
 
     def test_d5_technical_failure_is_not_closed_by_owner(self):
         self.open()
         self.fail_run('r1')
-        self.denied('недопустимо из состояния finished', 'owner-close', 'owner', reservation='r1',
+        self.denied('invalid transition from finished', 'owner-close', 'owner', reservation='r1',
                     **self.CLOSE)
 
     def test_d5_answered_and_reviewed_after_cancel_is_not_a_retry(self):
@@ -391,12 +391,12 @@ class TakeAsRetry(Case):
         self.cancel()
         self.open(version=2)
         take = {'reservation': 's', **self.q(version=2)}
-        self.denied('первый технический повтор требует --decision-ref', 'take', 'qa', **take)
+        self.denied('first technical retry requires --decision-ref', 'take', 'qa', **take)
         self.cmd('take', 'qa', decision_ref='D', **take)
         self.expect('taken', 'qa', 2, 0, 1, version=2)
         self.assertEqual(self.question(version=2)['retry_count'], 1)
         self.cmd('end-session', 'qa', reservation='s', outcome='failure', evidence='e')
-        self.denied('нужно разрешение владельца', 'reserve', 'cto',
+        self.denied('owner permission required', 'reserve', 'cto',
                     **self.reserve_args('r3', version=2, decision_ref='D'))
         self.expect('retry_pending', 'cto', 2, 0, 1, version=2)
 
@@ -407,7 +407,7 @@ class TakeAsRetry(Case):
         self.cancel()
         self.open(version=2)
         take = {'reservation': 's', **self.q(version=2)}
-        self.denied('нужно разрешение владельца', 'take', 'qa', decision_ref='CTO', **take)
+        self.denied('owner permission required', 'take', 'qa', decision_ref='CTO', **take)
         self.grant(2, version=2)
         self.cmd('take', 'qa', permission='perm', **take)
         self.expect('taken', 'qa', 2, 0, 1, version=2)
@@ -416,10 +416,10 @@ class TakeAsRetry(Case):
     def test_first_take_needs_nothing(self):
         self.open()
         self.grant(1)
-        self.denied('это не повтор', 'take', 'qa', reservation='s', permission='perm', **self.q())
+        self.denied('this is not a retry', 'take', 'qa', reservation='s', permission='perm', **self.q())
         out = self.cmd('take', 'qa', reservation='s', **self.q())
         self.expect('taken', 'qa', 1, 0, 0)
-        # номер занят сессией, неиспользованное разрешение перешло на следующий
+        # The session took this number. The unused permission moved to the next one.
         self.assertEqual(out['permissions_moved'], {'perm': 2})
         self.assertEqual(self.permissions(), [('perm', 2, None)])
         self.cmd('end-session', 'qa', reservation='s', outcome='unknown', evidence='e')
@@ -430,7 +430,7 @@ class TakeAsRetry(Case):
     def test_take_only_from_sent_to_qa(self):
         self.open()
         self.fail_run('r1')
-        self.denied('take из retry_pending', 'take', 'qa', reservation='s', decision_ref='D',
+        self.denied('take from retry_pending', 'take', 'qa', reservation='s', decision_ref='D',
                     **self.q())
         self.expect('retry_pending', 'cto', 1, 0, 1)
 
@@ -444,7 +444,7 @@ class TakeAsRetry(Case):
         self.assertEqual(self.release('r2')['permission_returned']['attempt_no'], 3)
         self.assertEqual(self.permissions(), [('p2', 3, None), ('p3', 4, None)])
         self.expect('retry_pending', 'cto', 1, 0, 1)
-        self.denied('номер попытки', 'reserve', 'cto', **self.reserve_args('r3', permission='p3'))
+        self.denied('attempt number', 'reserve', 'cto', **self.reserve_args('r3', permission='p3'))
         for rid, permission in (('r3', 'p2'), ('r4', 'p3')):
             self.fail_run(rid, permission=permission)
         self.expect('retry_pending', 'cto', 4, 0, 3)
@@ -480,14 +480,14 @@ class Children(Case):
         self.owner_close('child')
         self.assertEqual(self.attempt('child'), ('closed_unknown', None, 0, 0))
         finish = {'reservation': 'r1', 'outcome': 'technical_failure', **self.ENDED}
-        self.denied('не подтверждён конец всех дочерних', 'finish', 'cto', **finish)
-        self.denied('не подтверждён конец всех дочерних', 'confirm-end', 'cto',
+        self.denied('cannot confirm that all child runs', 'finish', 'cto', **finish)
+        self.denied('cannot confirm that all child runs', 'confirm-end', 'cto',
                     reservation='child', evidence='e')
         self.confirm_end('child')
         self.assertEqual(self.attempt('child'), ('closed_unknown', None, 0, 1))
         self.expect('retry_pending', 'cto', 1, 1, 2, task='T2')
         self.assertEqual(self.question(task='T2')['retry_basis'], 'owner_closed_unknown')
-        self.denied('конец уже подтверждён', 'confirm-end', 'cto', reservation='child',
+        self.denied('end already confirmed', 'confirm-end', 'cto', reservation='child',
                     **self.ENDED)
         self.cmd('finish', 'cto', **finish)
         self.expect('retry_pending', 'cto', 1, 0, 2)
@@ -502,35 +502,35 @@ class Children(Case):
             self.confirm(task)
         for number in '12':
             self.cmd('save-continuation', 'cto', parent_run_id=f'run-P{number}',
-                     saved_state=f'tasks/{number}.md', waiting_on='место', **self.q('C' + number))
+                     saved_state=f'tasks/{number}.md', waiting_on='slot', **self.q('C' + number))
         self.assertEqual((self.status()['places']['used'], self.status()['spent']), (2, 2))
-        self.denied('место не освободилось', 'resume-parent', 'cto', **self.q('C1'))
-        self.denied('нет свободного места', 'reserve', 'cto', **self.reserve_args('c0', task='C1'))
+        self.denied('no slot has opened up', 'resume-parent', 'cto', **self.q('C1'))
+        self.denied('no free quota slot', 'reserve', 'cto', **self.reserve_args('c0', task='C1'))
         for task in ('P1', 'P2'):
             self.finish(task)
             self.expect('retry_pending', 'cto', 1, 0 if task == 'P2' else 1, 2, task=task)
         again = self.reserve_args('p1', task='P1', decision_ref='D')
-        self.denied('причина ожидания родителя не снята', 'reserve', 'cto', **again)
-        for number in '12':  # дочерние идут, третьего места нет
+        self.denied('parent is still waiting', 'reserve', 'cto', **again)
+        for number in '12':  # The children are running and there is no third slot.
             self.reserve('c' + number, task='C' + number, parent_run_id='run-P' + number)
         self.expect('taken', 'qa', 1, 2, 4, task='C2')
-        self.denied('место не освободилось', 'resume-parent', 'cto', **self.q('C1'))
+        self.denied('no slot has opened up', 'resume-parent', 'cto', **self.q('C1'))
         self.confirm('c1')
         self.answer('c1')
         self.finish('c1', 'completed')
-        self.denied('причина ожидания родителя не снята', 'reserve', 'cto', **again)
+        self.denied('parent is still waiting', 'reserve', 'cto', **again)
         self.denied(NO_RIGHTS + 'qa', 'resume-parent', 'qa', **self.q('C1'))
         out = self.cmd('resume-parent', 'cto', **self.q('C1'))
         self.assertEqual((out['parent_run_id'], out['saved_state']), ('run-P1', 'tasks/1.md'))
-        self.denied('причина ожидания уже снята', 'resume-parent', 'cto', **self.q('C1'))
+        self.denied('wait condition already resolved', 'resume-parent', 'cto', **self.q('C1'))
         self.cmd('reserve', 'cto', **again)
         self.expect('taken', 'qa', 2, 2, 5, task='P1')
-        # второй родитель ждёт своей записи
+        # The second parent waits for its own record.
         self.assertEqual([self.question(task=t)['continuations'][0]['resolved']
                           for t in ('C1', 'C2')], [1, 0])
         self.confirm('c2')
         self.finish('c2', 'completed')
-        self.denied('причина ожидания родителя не снята', 'reserve', 'cto',
+        self.denied('parent is still waiting', 'reserve', 'cto',
                     **self.reserve_args('p2', task='P2', decision_ref='D'))
 
     def test_d8_unknown_parent_and_missing_continuation(self):
@@ -541,9 +541,9 @@ class Children(Case):
         self.confirm('A')
         self.open()
         save = {'saved_state': 's', 'waiting_on': 'w', **self.q()}
-        self.denied('родитель с таким run_id не найден', 'save-continuation', 'cto',
-                    parent_run_id='run-опечатка', **save)
-        self.denied('сохранённого продолжения нет', 'resume-parent', 'cto', **self.q())
+        self.denied('no parent with this run_id', 'save-continuation', 'cto',
+                    parent_run_id='run-typo', **save)
+        self.denied('no saved continuation', 'resume-parent', 'cto', **self.q())
         self.cmd('save-continuation', 'cto', parent_run_id='run-A', **save)
 
 
@@ -552,7 +552,7 @@ class ExternalCase(Case):
 
     def claim(self, rid, **extra):
         return {'external': True, 'project': 'P', 'task': 'T1', 'root_task': 'T1',
-                'reservation': rid, 'plan_version': 1, 'blocker': 'ревью', 'purpose': 'review',
+                'reservation': rid, 'plan_version': 1, 'blocker': 'review', 'purpose': 'review',
                 **RUN, **extra}
 
     def external(self, rid, actor='cto', **extra):
@@ -574,7 +574,7 @@ class ExternalCase(Case):
         return self.cmd('grant-retry', 'owner', permission=permission, **self.key(**extra))
 
     def end(self, rid, outcome, **extra):
-        """Внешний запуск от заявки до итога."""
+        """Track an external run from reservation to outcome."""
         self.external(rid, **extra)
         if outcome == 'closed_unknown':
             self.cmd('mark-unknown', 'cto', reservation=rid)
@@ -592,9 +592,9 @@ class External(ExternalCase):
             out = self.external(rid)
             self.assertEqual((out['call_allowed'], out['budget_source']), (True, 'review'))
         self.assertEqual(self.totals(), (2, 2, 3))
-        self.denied('нет свободного места', 'reserve', 'cto', **self.claim('x3'))
-        # место общее с вопросами
-        self.denied('нет свободного места', 'reserve', 'cto', **self.reserve_args('r1'))
+        self.denied('no free quota slot', 'reserve', 'cto', **self.claim('x3'))
+        # External runs and questions share the same quota.
+        self.denied('no free quota slot', 'reserve', 'cto', **self.reserve_args('r1'))
         self.expect('sent_to_qa', 'qa', None, 2, 2)
         self.confirm('x1')
         self.finish('x1', 'completed')
@@ -610,24 +610,24 @@ class External(ExternalCase):
         self.assertEqual(self.totals(), (2, 2, 3))
 
     def test_budget_line_by_purpose(self):
-        self.denied('нет подходящей строки purpose=security', 'reserve', 'cto',
+        self.denied('no matching budget line for purpose=security', 'reserve', 'cto',
                     **self.claim('x', purpose='security'))
         for purpose in ('consult', 'retry'):
-            self.denied('только через вопрос', 'reserve', 'cto', **self.claim('x', purpose=purpose))
-        self.denied('с этой парой', 'reserve', 'cto', **self.claim('x', model='другая'))
-        self.denied('устаревшая plan_version', 'reserve', 'cto', **self.claim('x', plan_version=2))
+            self.denied('only through a question', 'reserve', 'cto', **self.claim('x', purpose=purpose))
+        self.denied('with this configuration', 'reserve', 'cto', **self.claim('x', model='different'))
+        self.denied('stale plan_version', 'reserve', 'cto', **self.claim('x', plan_version=2))
         self.add_task('T2', lines=[line('review', 'review', 0)])
-        self.denied('бюджет исчерпан, владелец вовлечён', 'reserve', 'cto',
+        self.denied('budget exhausted with owner involved', 'reserve', 'cto',
                     **self.claim('x', task='T2', root_task='T2'))
 
     def test_arguments_of_two_forms_do_not_mix(self):
         self.open()
-        self.denied('external не связан с вопросом', 'reserve', 'cto',
+        self.denied('external runs have no question', 'reserve', 'cto',
                     **self.claim('x', question='Q', version=1))
-        self.denied('external требует', 'reserve', 'cto', **self.claim('x', root_task=None))
-        self.denied('только вместе с --external', 'reserve', 'cto',
+        self.denied('external requires', 'reserve', 'cto', **self.claim('x', root_task=None))
+        self.denied('require --external', 'reserve', 'cto',
                     **self.reserve_args('x', purpose='review'))
-        self.denied('нужны --question и --version', 'reserve', 'cto',
+        self.denied('specify --question and --version', 'reserve', 'cto',
                     **{**self.reserve_args('x'), 'question': None})
         self.assertEqual(self.totals(), (0, 0, 5))
 
@@ -653,12 +653,12 @@ class External(ExternalCase):
         self.confirm_end('x1')
         self.assertEqual(self.attempt('x1'), ('closed_unknown', None, 0, 1))
         self.assertEqual(self.totals(), (0, 1, 4))
-        self.grant_external()  # повтор после closed_unknown, строка review не тратится
+        self.grant_external()  # Retrying after closed_unknown leaves the review budget untouched.
         self.external('x2', permission='perm')
         self.cmd('mark-unknown', 'cto', reservation='x2')
         self.finish('x2', 'undetermined')
         self.assertEqual(self.totals(), (1, 2, 4))
-        self.denied('запуск вне вопроса', 'answer', 'qa', reservation='x2', version=1, path='a',
+        self.denied('external run has no question', 'answer', 'qa', reservation='x2', version=1, path='a',
                     fingerprint=SHA)
         self.assertEqual(self.sql('SELECT DISTINCT project_id, root_task_id, task_id FROM event '
                                   "WHERE reservation_id LIKE 'x%'"), [('P', 'T1', 'T1')])
@@ -675,7 +675,7 @@ class External(ExternalCase):
         self.reserve('r1')
         self.confirm('r1')
         self.external('x1', parent_run_id='run-r1')
-        self.denied('не подтверждён конец всех дочерних', 'finish', 'cto', reservation='r1',
+        self.denied('cannot confirm that all child runs', 'finish', 'cto', reservation='r1',
                     outcome='technical_failure', evidence='e', children_confirmed=True)
         self.expect('taken', 'qa', 1, 2, 2)
 
@@ -685,13 +685,13 @@ class External(ExternalCase):
             self.external(rid)
             self.confirm(rid)
         self.cmd('save-continuation', 'cto', parent_run_id='run-x1', saved_state='s',
-                 waiting_on='место', **self.q())
+                 waiting_on='slot', **self.q())
         again = self.claim('x3', resume_run_id='run-x1')
-        self.denied('ещё занимает место', 'reserve', 'cto', **again)
+        self.denied('still occupies a slot', 'reserve', 'cto', **again)
         self.finish('x1', 'completed')
-        self.denied('причина ожидания родителя не снята', 'reserve', 'cto', **again)
-        self.denied('не найден в журнале', 'reserve', 'cto',
-                    **self.claim('x3', resume_run_id='run-нет'))
+        self.denied('parent is still waiting', 'reserve', 'cto', **again)
+        self.denied('not found in the log', 'reserve', 'cto',
+                    **self.claim('x3', resume_run_id='run-missing'))
         self.cmd('resume-parent', 'cto', **self.q())
         self.cmd('reserve', 'cto', **again)
         self.assertEqual(self.totals(), (2, 3, 2))
@@ -700,13 +700,13 @@ class External(ExternalCase):
 class ExternalRetry(ExternalCase):
 
 
-    OWNER = 'нужно разрешение владельца'
+    OWNER = 'owner permission required'
 
     def test_failure_one_retry_then_owner_once(self):
         self.end('x1', 'technical_failure')
         self.assertEqual((self.totals(), self.left('retry')), ((0, 1, 4), 5))
-        self.denied('требует --decision-ref', 'reserve', 'cto', **self.claim('x2'))
-        self.denied('не требуется', 'grant-retry', 'owner', permission='p', **self.key())
+        self.denied('requires --decision-ref', 'reserve', 'cto', **self.claim('x2'))
+        self.denied('not required', 'grant-retry', 'owner', permission='p', **self.key())
         self.end('x2', 'technical_failure', decision_ref='D')
         self.assertEqual((self.totals(), self.left('retry')), ((0, 2, 4), 4))
         self.assertEqual(self.sql("SELECT purpose, budget_source, is_retry FROM attempt WHERE "
@@ -715,7 +715,7 @@ class ExternalRetry(ExternalCase):
         self.grant_external()
         self.end('x3', 'technical_failure', permission='perm')
         self.assertEqual((self.totals(), self.left('retry')), ((0, 3, 4), 3))
-        self.denied('разрешения нет или оно использовано', 'reserve', 'cto',
+        self.denied('permission missing or already used', 'reserve', 'cto',
                     **self.claim('x4', permission='perm'))
 
     def test_closed_unknown_and_cancelled_need_owner(self):
@@ -728,7 +728,7 @@ class ExternalRetry(ExternalCase):
                 self.grant_external(task, task=task)
                 self.cmd('reserve', 'cto', **claim, permission=task)
                 self.confirm(task + 'b')
-                # более поздний сбой не снимает требования владельца
+                # A later failure does not waive owner approval.
                 self.finish(task + 'b', 'technical_failure')
                 self.denied(self.OWNER, 'reserve', 'cto',
                             **self.claim(task + 'c', task=task, decision_ref='CTO'))
@@ -737,10 +737,10 @@ class ExternalRetry(ExternalCase):
     def test_completed_starts_over(self):
         self.end('x1', 'technical_failure')
         self.end('x2', 'completed', decision_ref='D')
-        self.denied('это не повтор', 'reserve', 'cto', **self.claim('x3', permission='p'))
+        self.denied('this is not a retry', 'reserve', 'cto', **self.claim('x3', permission='p'))
         self.end('x3', 'technical_failure')
         self.assertEqual((self.totals(), self.left('retry')), ((0, 3, 3), 4))
-        self.external('x4', decision_ref='D')  # новый счёт после completed
+        self.external('x4', decision_ref='D')  # Reset the count after completed.
         self.assertEqual((self.totals(), self.left('retry')), ((1, 4, 3), 3))
 
     def test_running_retry_is_the_only_one(self):
@@ -763,7 +763,7 @@ class ExternalRetry(ExternalCase):
         self.add_task('N', 'false', [line('review', 'review', 3)])
         key = {'task': 'N', 'root_task': 'N'}
         self.end('x1', 'technical_failure', **key)
-        self.denied('нет подходящей строки purpose=retry', 'reserve', 'cto',
+        self.denied('no matching budget line for purpose=retry', 'reserve', 'cto',
                     **self.claim('x2', decision_ref='D', reason='r', **key))
 
     def test_every_field_of_the_key(self):
@@ -777,9 +777,9 @@ class ExternalRetry(ExternalCase):
                                          {'avatar': 'security'}, {'root_task': 'L'})):
             with self.subTest(change):
                 other = {**base, **change}
-                self.end(f'o{number}', 'cancelled', **other)  # другой ключ: обычный запуск
+                self.end(f'o{number}', 'cancelled', **other)  # A different key allows a regular run.
                 self.grant_external(f'p{number}', **other)
-                self.denied('разрешение выдано на другой', 'reserve', 'cto',
+                self.denied('permission is for a different', 'reserve', 'cto',
                             **self.claim('x', permission=f'p{number}', **base))
         self.grant_external('own', **base)
         self.external('x', permission='own', **base)
@@ -791,7 +791,7 @@ class ExternalRetry(ExternalCase):
         self.grant(2, 'question')
         self.end('x1', 'cancelled')
         self.grant_external('external')
-        wrong = 'разрешение выдано на другой'
+        wrong = 'permission is for a different'
         self.denied(wrong, 'reserve', 'cto', **self.claim('x2', permission='question'))
         self.denied(wrong, 'reserve', 'cto', **self.reserve_args('r2', permission='external'))
         self.external('x2', permission='external')
@@ -808,17 +808,17 @@ class ExternalRetry(ExternalCase):
         self.cmd('late-info', 'cto', reservation='x2', found_start=True, evidence='e')
         self.assertEqual((self.totals(), self.left('retry')), ((1, 2, 4), 4))
         self.owner_close('x2')
-        self.denied('разрешения нет или оно использовано', 'reserve', 'cto',
+        self.denied('permission missing or already used', 'reserve', 'cto',
                     **self.claim('x3', permission='perm'))
 
     def test_d24_unknown_run_blocks_its_key(self):
         self.external('x1')
         self.cmd('mark-unknown', 'cto', reservation='x1')
-        self.denied('не завершён', 'reserve', 'cto', **self.claim('x2', decision_ref='D'))
+        self.denied('unfinished', 'reserve', 'cto', **self.claim('x2', decision_ref='D'))
         self.assertEqual(self.totals(), (1, 1, 4))
-        self.external('other', task='другая')
+        self.external('other', task='different')
         self.release('other')
-        self.confirm('x1')  # сверка показала: работает, параллельный запуск разрешён
+        self.confirm('x1')  # Reconciliation confirmed it is running. A parallel run is allowed.
         self.external('x2')
         self.assertEqual(self.totals(), (2, 2, 3))
 
@@ -827,7 +827,7 @@ class ExternalRetry(ExternalCase):
         self.grant_external()
         self.cmd('late-info', 'cto', reservation='x1', alive=True, evidence='e')
         claim = self.claim('x2', permission='perm')
-        self.denied('не завершён', 'reserve', 'cto', **claim)
+        self.denied('unfinished', 'reserve', 'cto', **claim)
         self.assertEqual(self.sql('SELECT used_by FROM retry_permission'), [(None,)])
         self.confirm_end('x1')
         self.cmd('reserve', 'cto', **claim)
@@ -845,17 +845,17 @@ class ExternalRetry(ExternalCase):
         self.end('x1', 'cancelled')
         grant = {'permission': 'perm', **self.key()}
         self.denied(NO_RIGHTS + 'cto', 'grant-retry', 'cto', **grant)
-        self.denied('--attempt лишний', 'grant-retry', 'owner', attempt=2, **grant)
-        self.denied('external не связан с вопросом', 'grant-retry', 'owner', question='Q', **grant)
-        self.denied('external требует', 'grant-retry', 'owner', **{**grant, 'avatar': None})
-        self.denied('чужой проект', 'grant-retry', 'owner', **{**grant, 'project': 'X'})
-        self.denied('не требуется', 'grant-retry', 'owner', **{**grant, 'task': 'опечатка'})
-        self.denied('только вместе с --external', 'grant-retry', 'owner',
+        self.denied('Omit --attempt', 'grant-retry', 'owner', attempt=2, **grant)
+        self.denied('external runs have no question', 'grant-retry', 'owner', question='Q', **grant)
+        self.denied('external requires', 'grant-retry', 'owner', **{**grant, 'avatar': None})
+        self.denied('project mismatch', 'grant-retry', 'owner', **{**grant, 'project': 'X'})
+        self.denied('not required', 'grant-retry', 'owner', **{**grant, 'task': 'typo'})
+        self.denied('require --external', 'grant-retry', 'owner',
                     **{**grant, 'external': False})
-        self.denied('нужны --question', 'grant-retry', 'owner', project='P', task='T1',
+        self.denied('specify --question', 'grant-retry', 'owner', project='P', task='T1',
                     permission='perm', decision_ref='D')
         self.cmd('grant-retry', 'owner', **grant)
-        self.denied('на этот ключ уже есть разрешение', 'grant-retry', 'owner',
+        self.denied('permission already exists for this key', 'grant-retry', 'owner',
                     **{**grant, 'permission': 'second'})
 
     def test_race_for_the_only_retry(self):
@@ -875,11 +875,11 @@ class ExternalParent(ExternalCase):
             self.external(rid)
             self.confirm(rid)
         self.cmd('save-continuation', 'cto', parent_run_id='run-x1', saved_state='s',
-                 waiting_on='место', **self.q())
+                 waiting_on='slot', **self.q())
         self.finish('x1', 'completed')
-        waiting = 'причина ожидания родителя не снята'
+        waiting = 'parent is still waiting'
         self.denied(waiting, 'reserve', 'cto', **self.claim('x3'))
-        self.external('other', task='T1-другое')
+        self.external('other', task='T1-other')
         self.assertEqual(self.totals(), (2, 3, 2))
         self.finish('x2', 'completed')
         self.denied(waiting, 'reserve', 'cto', **self.claim('x3'))
@@ -904,7 +904,7 @@ class QuotaLimit(ExternalCase):
         outputs = self.race([('reserve', self.args('cto', None, self.claim(f'x{n}')))
                              for n in range(5)])
         self.assertEqual(sorted(code for code, _ in outputs), [0, 0, 0, 0, 2])
-        self.assertIn('нет свободного места', next(o['error'] for code, o in outputs if code))
+        self.assertIn('no free quota slot', next(o['error'] for code, o in outputs if code))
         self.assertEqual((self.used(), self.totals()), ((4, 4), (4, 4, 1)))
 
     def test_four_parents_wait_without_fifth_place(self):
@@ -912,16 +912,16 @@ class QuotaLimit(ExternalCase):
         for number, rid in enumerate(parents):
             self.open(qid=rid)
             if number == 3:
-                self.denied('места не заняты', 'save-continuation', 'cto', parent_run_id='run-x0',
-                            saved_state='s', waiting_on='место', **self.q(qid='x0'))
+                self.denied('free slots available', 'save-continuation', 'cto', parent_run_id='run-x0',
+                            saved_state='s', waiting_on='slot', **self.q(qid='x0'))
             self.external(rid, task=rid)
             self.confirm(rid)
         for rid in parents:
             self.cmd('save-continuation', 'cto', parent_run_id='run-' + rid, saved_state='s',
-                     waiting_on='место', **self.q(qid=rid))
-        self.denied('нет свободного места', 'reserve', 'cto',
+                     waiting_on='slot', **self.q(qid=rid))
+        self.denied('no free quota slot', 'reserve', 'cto',
                     **self.reserve_args('c', qid='x0'))
-        self.denied('место не освободилось', 'resume-parent', 'cto', **self.q(qid='x0'))
+        self.denied('no slot has opened up', 'resume-parent', 'cto', **self.q(qid='x0'))
         self.assertEqual(self.used(), (4, 4))
         self.finish('x0', 'completed')
         self.cmd('resume-parent', 'cto', **self.q(qid='x0'))
@@ -934,7 +934,7 @@ class QuotaLimit(ExternalCase):
         self.assertEqual(self.set_limit(2)['used'], 3)
         self.assertEqual(self.used(), (3, 2))
         for rid, places in (('x0', 2), ('x1', 1)):
-            self.denied('нет свободного места', 'reserve', 'cto', **self.claim('new'))
+            self.denied('no free quota slot', 'reserve', 'cto', **self.claim('new'))
             self.release(rid)
             self.assertEqual(self.used(), (places, 2))
         self.external('new')
@@ -947,16 +947,16 @@ class QuotaLimit(ExternalCase):
         for actor in ('cto', 'qa', 'architect'):
             self.denied(NO_RIGHTS + actor, 'set-limit', actor, limit=5, decision_ref='D')
         for limit in (0, -1):
-            self.denied('целое от 1', 'set-limit', 'owner', limit=limit, decision_ref='D')
+            self.denied('expected a positive integer', 'set-limit', 'owner', limit=limit, decision_ref='D')
         self.set_limit(5, event='same')
         self.assertTrue(self.set_limit(5, event='same')['replayed'])
         self.assertEqual(self.used(), (0, 5))
 
     def test_init_again(self):
-        self.denied('предел журнала 4', 'init', 'cto', limit=2, decision_ref='D')
+        self.denied('current quota limit is 4', 'init', 'cto', limit=2, decision_ref='D')
         self.cmd('init', 'cto', limit=4, decision_ref='D')
         self.set_limit(2)
-        self.denied('предел журнала 2', 'init', 'cto', limit=4, decision_ref='D')
+        self.denied('current quota limit is 2', 'init', 'cto', limit=4, decision_ref='D')
         self.assertEqual(self.used(), (0, 2))
 
     def test_no_defaults(self):
@@ -966,7 +966,7 @@ class QuotaLimit(ExternalCase):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 consult.main(argv(path, 'init', {**full, name: None}))
         code, out = call(argv(path, 'init', {**full, 'limit': 0}))
-        self.assertEqual((code, out['error']), (2, '--limit: целое от 1'))
+        self.assertEqual((code, out['error']), (2, '--limit: expected a positive integer'))
         self.assertFalse(path.exists())
 
 
@@ -1006,12 +1006,12 @@ class Location(Case):
         old = os.umask(0)
         try:
             self.allowed(path)
-            # второе соединение держит -wal и -shm на диске
+            # The second connection keeps -wal and -shm on disk.
             with contextlib.closing(sqlite3.connect(path)) as db:
                 db.execute('BEGIN IMMEDIATE')
                 modes = {p.name: p.stat().st_mode & 0o777 for p in path.parent.iterdir()}
             self.assertEqual(modes, dict.fromkeys(('q.db', 'q.db-wal', 'q.db-shm'), 0o600))
-            self.assertEqual(os.umask(0), 0)  # маска вызывающего восстановлена
+            self.assertEqual(os.umask(0), 0)  # The original umask is restored.
         finally:
             os.umask(old)
         self.assertEqual(path.stat().st_mode & 0o777, 0o600)
@@ -1024,17 +1024,17 @@ class Location(Case):
                                                                'limit': 2, 'decision_ref': 'D'})):
             code, out = call(argv('consult.db', command, {'quota_id': 'quota-1', **extra}))
             self.assertEqual(code, 2)
-            self.assertIn('нужен абсолютный путь', out['error'])
+            self.assertIn('expected an absolute path', out['error'])
 
     def test_copy_and_moved_file_refused(self):
         other = self.make('other') / 'consult.db'
         shutil.copyfile(self.db, other)
         other.chmod(0o600)
         real, self.db = self.db, other
-        self.denied('путь базы не совпадает', 'set-budget', 'cto', root_task='T1',
+        self.denied('database path differs', 'set-budget', 'cto', root_task='T1',
                     plan_version=2, decision_ref='D', line=self.lines)
-        self.assertIn('путь базы не совпадает', self.no('status'))
-        self.assertIn('путь базы не совпадает', self.no('init', 'cto', limit=2,
+        self.assertIn('database path differs', self.no('status'))
+        self.assertIn('database path differs', self.no('init', 'cto', limit=2,
                                                                decision_ref='D'))
         self.db = real
         self.cmd('init', 'cto', limit=2, decision_ref='D')
@@ -1046,7 +1046,7 @@ class Location(Case):
             self.refused('0700', folder / 'q.db')
         folder.chmod(0o755)
         with mock.patch.object(consult.os, 'getuid', return_value=os.getuid() + 1):
-            self.refused('принадлежит другому пользователю', folder / 'q.db')
+            self.refused('belongs to another user', folder / 'q.db')
         folder.chmod(0o700)
         self.allowed(folder / 'q.db')
 
@@ -1055,18 +1055,18 @@ class Location(Case):
         path.touch()
         path.chmod(0o644)
         code, out = self.init(path)
-        self.assertEqual((code, out['error']), (2, 'файл базы должен иметь режим 0600'))
+        self.assertEqual((code, out['error']), (2, 'database file must have mode 0600'))
         path.chmod(0o600)
         self.allowed(path)
 
     def test_symlinks_refused(self):
         folder = self.make('real')
         target = self.folder / 'target.db'
-        (folder / 'q.db').symlink_to(target)  # висячая ссылка
-        self.refused('символьная ссылка', folder / 'q.db')
+        (folder / 'q.db').symlink_to(target)  # dangling symlink
+        self.refused('symlink', folder / 'q.db')
         self.assertFalse(target.exists())
         (self.folder / 'link').symlink_to(folder)
-        self.refused('символьная ссылка', self.folder / 'link' / 'new.db')
+        self.refused('symlink', self.folder / 'link' / 'new.db')
         self.allowed(folder / 'new.db')
 
     def test_project_folder_refused(self):
@@ -1074,18 +1074,18 @@ class Location(Case):
             root = self.make('project' + mark)
             deep = self.make(root.name, 'a', 'b')
             (root / mark).touch()
-            self.refused('внутри проекта', deep / 'q.db')
+            self.refused('inside project', deep / 'q.db')
             (root / mark).unlink()
             self.allowed(deep / 'q.db')
         code = Path(consult.__file__).resolve().parent
-        if any((folder / 'AGENTS.md').exists() for folder in code.parents):  # не копия для ревью
-            self.refused('внутри проекта', code / 'никогда.db')
+        if any((folder / 'AGENTS.md').exists() for folder in code.parents):  # Skip standalone review copies.
+            self.refused('inside project', code / 'never.db')
 
     def test_cloud_folders_refused(self):
         for name in ('Mobile Documents', 'CloudStorage', 'Dropbox (Personal)', 'OneDrive - X',
                      'Google Drive'):
-            self.refused('облачный каталог', self.make(name, 'a') / 'q.db')
-        self.refused('каталога базы нет', self.folder / 'нет' / 'q.db')
+            self.refused('cloud storage directory', self.make(name, 'a') / 'q.db')
+        self.refused('missing database directory', self.folder / 'missing' / 'q.db')
 
 
 class Values(Case):
@@ -1093,18 +1093,18 @@ class Values(Case):
 
     def test_free_text_limit(self):
         self.open()
-        long, fits = 'я' * 501, 'я' * 500
-        self.denied('--blocker: больше 500', 'reserve', 'cto',
+        long, fits = 'é' * 501, 'é' * 500
+        self.denied('--blocker: more than 500', 'reserve', 'cto',
                     **self.reserve_args('r1', blocker=long))
-        self.denied('--reason: больше 500', 'reserve', 'cto',
+        self.denied('--reason: more than 500', 'reserve', 'cto',
                     **self.reserve_args('r1', reason=long))
         self.reserve('r1', blocker=fits)
-        self.denied('--evidence: больше 500', 'release', 'cto', reservation='r1', evidence=long)
+        self.denied('--evidence: more than 500', 'release', 'cto', reservation='r1', evidence=long)
         self.cmd('mark-unknown', 'cto', reservation='r1')
         close = {'reservation': 'r1', 'decision_ref': 'D', 'risk_note': fits, 'basis': fits}
         for name in ('risk_note', 'basis'):
-            self.denied('больше 500', 'owner-close', 'owner', **{**close, name: long})
-        self.denied('--saved-state: больше 500', 'save-continuation', 'cto', parent_run_id='r',
+            self.denied('more than 500', 'owner-close', 'owner', **{**close, name: long})
+        self.denied('--saved-state: more than 500', 'save-continuation', 'cto', parent_run_id='r',
                     saved_state=long, waiting_on='w', **self.q())
         self.cmd('owner-close', 'owner', **close)
         self.expect('retry_pending', 'cto', 1, 0, 1)
@@ -1114,11 +1114,11 @@ class Values(Case):
         self.reserve('r1')
         bad = ('/etc/passwd', '../x', 'a/../../x', 'a/..', '~/x', 'a\\..\\x', 'file:///x')
         for path in bad:
-            self.denied('нужен относительный путь', 'answer', 'qa', reservation='r1', version=1,
+            self.denied('expected a relative path', 'answer', 'qa', reservation='r1', version=1,
                         path=path, fingerprint=SHA)
-            self.denied('нужен относительный путь', 'open', 'architect', root_task='T1',
+            self.denied('expected a relative path', 'open', 'architect', root_task='T1',
                         route='direct', question_path=path, **self.q(qid='Q2'))
-        self.cmd('answer', 'qa', reservation='r1', version=1, path='a/..b/ответ.md',
+        self.cmd('answer', 'qa', reservation='r1', version=1, path='a/..b/résumé.md',
                  fingerprint=SHA)
         self.expect('answer_at_cto', 'cto', 1, 1, 1)
 
@@ -1126,7 +1126,7 @@ class Values(Case):
         self.open()
         self.reserve('r1')
         for value in ('sha', 'a' * 63, 'a' * 65, 'g' * 64, 'a' * 64 + '\n'):
-            self.denied('нужен sha256', 'answer', 'qa', reservation='r1', version=1, path='a',
+            self.denied('expected a SHA-256 digest', 'answer', 'qa', reservation='r1', version=1, path='a',
                         fingerprint=value)
         self.expect('taken', 'qa', 1, 1, 1)
         self.answer('r1')
@@ -1147,22 +1147,22 @@ class Notices(Case):
         self.expect('sent_to_qa', 'qa', None, 1, 1)
         number = notice['notice_id']
         self.denied(NO_RIGHTS + 'cto', 'ack-notice', 'cto', notice=number)
-        self.denied('нет такого уведомления', 'ack-notice', 'owner', notice=number + 1)
+        self.denied('unknown notice', 'ack-notice', 'owner', notice=number + 1)
         self.cmd('ack-notice', 'owner', event='ack', notice=number)
         self.assertEqual(self.status()['notices'], [])
         self.assertTrue(self.cmd('ack-notice', 'owner', event='ack', notice=number)['replayed'])
-        self.denied('уже подтверждено', 'ack-notice', 'owner', notice=number)
+        self.denied('already acknowledged', 'ack-notice', 'owner', notice=number)
         self.assertEqual(self.sql('SELECT acked_by FROM notice'), [('owner',)])
         self.expect('sent_to_qa', 'qa', None, 1, 1)
 
     def test_replay_and_budget_exception(self):
         self.add_task('F', 'false', [line('consult', 'consult', 0)])
         self.open('F')
-        args = self.reserve_args('f', task='F', reason='план исчерпан')
+        args = self.reserve_args('f', task='F', reason='planned budget exhausted')
         for _ in range(2):
             self.cmd('reserve', 'cto', event='same', **args)
         notice, = self.status()['notices']
-        self.assertIn('исключение', notice['text'])
+        self.assertIn('exception', notice['text'])
         self.expect('taken', 'qa', 1, 1, 1, task='F')
 
 
@@ -1172,7 +1172,7 @@ class Members(Case):
     def test_unknown_names_refused(self):
         for actor in ('QA', 'owner ', 'mallory'):
             with self.subTest(actor):
-                self.denied('не из команды', 'open', actor, root_task='T1', route='via_cto',
+                self.denied('is not on the team', 'open', actor, root_task='T1', route='via_cto',
                             question_path='q', **self.q())
         self.open()
         self.expect('sent_to_qa', 'qa', None, 0, 0)
@@ -1182,14 +1182,14 @@ class Members(Case):
                 participant=['mallory'])
         self.add_task('S', participant=['architect', 'qa'])
         asks = {'root_task': 'S', 'route': 'direct', 'question_path': 'q', **self.q('S')}
-        self.denied('security не участник задачи', 'open', 'security', **asks)
+        self.denied('security is not a task participant', 'open', 'security', **asks)
         self.cmd('open', 'architect', **asks)
         self.cmd('set-budget', 'owner', root_task='S', plan_version=2, decision_ref='D',
                  line=self.lines, participant=['security', 'qa'])
         claim = self.reserve_args('s', task='S', plan_version=2)
-        self.denied('architect не участник задачи', 'reserve', 'architect', **claim)
+        self.denied('architect is not a task participant', 'reserve', 'architect', **claim)
         self.expect('sent_to_qa', 'qa', None, 0, 0, task='S')
-        # владелец и CTO в списке всегда
+        # The owner and CTO are always on the list.
         self.cmd('cancel', 'cto', basis='x', **self.q('S'))
         self.expect('cancelled', None, None, 0, 0, task='S')
         self.cmd('open', 'security', **{**asks, 'version': 2})
@@ -1222,10 +1222,10 @@ class Small(Case):
             code, out = call_raw(argv(self.db, 'set-budget', self.args('cto', None, {
                 'root_task': 'T1', 'plan_version': 2, 'decision_ref': 'D', 'line': [deep]})))
         self.assertEqual(code, 2)
-        self.assertIn('строка бюджета', out)
+        self.assertIn('budget line', out)
         self.no('set-budget', 'cto', root_task='T1', plan_version=2, decision_ref='D', line=[deep])
 
-    @unittest.skipIf(os.getuid() == 0, 'root читает всё')
+    @unittest.skipIf(os.getuid() == 0, 'root can read everything')
     def test_no_access_is_json_with_code_3(self):
         folder = self.db.parent
         folder.chmod(0)
@@ -1250,12 +1250,12 @@ class Small(Case):
             with mock.patch.object(consult.sqlite3, 'connect', impatient):
                 code, out = call(args)
             self.assertEqual(code, 3, out)
-            self.assertIn('тем же event_id', out['retry'])
+            self.assertIn('same event_id', out['retry'])
             db.execute('ROLLBACK')
         self.expect('sent_to_qa', 'qa', None, 0, 0)
         code, out = call(args)
         self.assertEqual((code, out['replayed'], out['call_allowed']), (0, False, True))
-        code, out = call(args)  # ответ потерян: вызова по повтору нет
+        code, out = call(args)  # The response was lost. A replay cannot trigger another call.
         self.assertEqual((code, out['replayed'], out['call_allowed']), (0, True, False))
         self.expect('taken', 'qa', 1, 1, 1)
 

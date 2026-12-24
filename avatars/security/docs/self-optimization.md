@@ -1,44 +1,29 @@
-# Самооптимизация агента
+# Auditing a role’s memory
 
-Полная ревизия нужна, когда агент повторяет старую ошибку, находит два разных
-ответа на один вопрос или читает длинную историю ради одного правила.
-Для исправления одной карточки хватит [протокола памяти](memory.md).
+Run a full audit if you repeat an old mistake, find conflicting answers or read a long history to find one rule. For a single card use the [memory protocol](memory.md).
 
-## Готовый запрос
+## Example request
 
-Скопируйте этот текст в чат своего агента из корня его рабочей копии.
-Если нужен только разбор, замените последнюю строку на «Только предложи правки. Не изменяй файлы».
+Send this from the root of the role directory. For analysis only, replace the last line with “Propose edits only. Leave files unchanged.”
 
 ```text
-Проведи полный цикл самооптимизации по docs/self-optimization.md.
-Сначала зафиксируй исходное состояние и выбери контрольные
-вопросы из моих прошлых задач. Проверь стартовые инструкции, все активные
-карточки и индексы. Объедини дубли, разбери противоречия по источникам,
-перенеси устаревшие сведения в архив. Сохрани мой выбор роли и границ,
-исключения, горькие уроки, открытые задачи и пути восстановления.
-Проверь поиск до и после на тех же вопросах и восстановление из архива.
-Покажи, что изменилось, что проверено и где осталась неопределенность.
-Используй форму examples/self-optimization-report.md.
-Внеси правки локально.
+Run the full audit in docs/self-optimization.md. Capture the baseline and choose
+control questions from my previous tasks. Check startup instructions, all active
+cards and indexes. Combine duplicates, resolve conflicts against sources and
+archive stale material. Preserve my choices of role and scope, exceptions,
+costly lessons, open tasks and recovery paths. Compare retrieval on the same
+questions before and after. Test restoration from the archive. Report changes,
+checks and uncertainty using examples/self-optimization-report.md.
+Apply the changes locally.
 ```
 
-## 1. Зафиксируй исходное состояние
+## 1. Establish a baseline
 
-Определи корень и границы работы. При режиме «только предложи» не меняй файлы
-персонажа, верни разбор и план в чате. При полной ревизии действуй по
-[правилам агента](../AGENTS.md). Публикация, синхронизация и удаление данных
-требуют отдельного поручения.
+Identify the root and scope. In proposal mode, leave files untouched and return analysis and a plan in chat. Otherwise follow the [role rules](../AGENTS.md). Publication, synchronization and deletion require separate instructions.
 
-- До правок сохрани в закрытом каталоге вне проекта точные копии затрагиваемых
-  документов с относительными путями. Исключи секреты, сырые логи и данные
-  проектов. Если используешь Git, проверь `git status -sb` и `git status --short -uall`.
-  Запиши исходный commit, сохрани отдельно изменения в индексе, рабочем дереве
-  и нужные новые файлы. Одного HEAD для незавершенной работы недостаточно.
-- Заведи строку ревизии в списке задач (`../journal/TASKS.md`). Скопируй
-  [форму отчета](../examples/self-optimization-report.md) в раздел месячного
-  журнала под этим ID. Укажи план и условия приемки.
-- Запусти команды ниже до изменений памяти и после них. Используй одно
-  определение активной памяти и одну единицу измерения в обоих замерах.
+- Before editing, copy affected documents exactly to a private directory outside the project, preserving relative paths. Exclude secrets, raw logs and project data. With Git, check `git status -sb` and `git status --short -uall`. Record the starting commit and preserve staged, unstaged and relevant untracked files separately. HEAD alone misses ongoing work.
+- Add the audit to `journal/TASKS.md`. Copy the [form](../examples/self-optimization-report.md) into the monthly journal under this ID. Record the plan and acceptance criteria.
+- Run these commands before and after editing memory. Keep scope and units identical.
 
 ```sh
 python3 scripts/check_memory.py
@@ -49,86 +34,50 @@ root = Path("memory")
 files = [p for p in root.rglob("*.md")
          if "archive" not in p.relative_to(root).parts and not p.is_symlink()]
 sizes = [p.stat().st_size for p in files]
-print("Активных файлов с индексами", len(files))
-print("Байт", sum(sizes))
-print("Файлов свыше 15 КиБ", sum(n > 15 * 1024 for n in sizes))
+print("Active files including indexes", len(files))
+print("Bytes", sum(sizes))
+print("Files over 15 KiB", sum(n > 15 * 1024 for n in sizes))
 PY
 ```
 
-## 2. Проверь, как агент находит ответ
+## 2. Check retrieval
 
-Выбери вопросы до редактирования. Возьми из журнала задачи, где ошибка
-изменила бы действие агента. Для каждого вопроса выпиши ожидаемое решение,
-исключение и проверяемый источник. Попробуй найти ответ от
-карты (`../memory/MEMORY.md`) за один переход к индексу и чтение 1–3 карточек.
-Запиши, где нашел ответ, что пропустил и понадобился ли архив.
+Before editing, choose journal cases where a wrong answer would change your actions. For each, record the expected decision, exception and verifiable source. From `memory/MEMORY.md`, try one step to an index and one to three cards. Record where you found the answer, what you missed and whether you needed the archive.
 
 ```sh
-python3 scripts/memory_query.py 'самооптимизация' --limit 5
+python3 scripts/memory_query.py 'audit' --limit 5
 python3 scripts/memory_query.py "$TASK_ID" --scope history --limit 5
 ```
 
-Используй свою тему и задай TASK_ID до поиска по журналу. Поиск буквальный. Смотри количество совпадений,
-уточняй запрос при усечении. Открой отдельно инструкции из `docs/` и корня,
-они не входят в обычный поиск по `memory/`. Фраза из отмененного решения
-может понадобиться для истории. Проверь, что она не ведет к устаревшему действию.
-Если журнал пуст, используй вопросы о правилах шаблона и явно отметь, что
-проверка на реальных задачах пока невозможна.
+Substitute your topic and set TASK_ID first. Search is literal. Check match counts and refine truncated results. Read root and docs instructions separately because normal memory searches exclude them. Historical wording from a revoked decision must not trigger obsolete actions. With an empty journal, use template questions and disclose the lack of real tasks.
 
-## 3. Разбери активные знания
+## 3. Review active knowledge
 
-Проверяй по одному разделу за раз. Охвати все активные файлы, включая те,
-до которых не удалось дойти по ссылкам. Для каждой темы выбери действие и зафиксируй причину.
+Check every active file by section, including unlinked ones. Record actions and reasons for each topic.
 
-| Что обнаружено | Что сделать |
+| Finding | Action |
 | --- | --- |
-| Стартовый промпт повторяет процедуру | Сохрани условие запуска и ссылку. В `AGENTS.md` оставь роль, границы и обязательные действия. Проверь симлинк `CLAUDE.md` |
-| Несколько версий одного правила | Сравни автора, дату решения и область. Поздняя поправка пользователя заменяет прежнюю только в своей области. Сохрани исключения |
-| Одна инструкция в нескольких проектах | Оставь общие шаги в одном месте. В карточках проектов сохрани местные параметры, отличия и ссылки |
-| Старая версия, адрес или статус | Сверь с первичным источником в пределах задачи. Укажи дату проверки. Неизвестный исход оставь открытым |
-| Долгая неудача или дорогая ошибка | В горьком уроке (`../memory/bitter_lessons/README.md`) сохрани причину, цену, границы применимости и связь с задачей. Хронологию оставь в журнале |
-| Временное ограничение стало общим запретом | Восстанови исходное условие. Раздели решение пользователя и вывод агента. При нехватке доказательств пометь расхождение |
+| Startup instructions repeat a procedure | Keep its trigger and link. Retain role, boundaries and required actions in AGENTS.md. Check the CLAUDE.md symlink |
+| Conflicting rules | Compare authors, decision dates and scope. Apply later user corrections only within their scope. Preserve exceptions |
+| Same instructions in multiple projects | Centralize common steps and keep local parameters, differences and links in project cards |
+| Old version, address or status | Check primary sources within scope. Record verification date and leave unknown outcomes open |
+| Expensive mistake or lengthy failure | Record cause, cost, applicability and task link under bitter_lessons. Keep chronology in the journal |
+| Temporary constraint turned into a blanket ban | Restore the original condition. Distinguish owner decision from your inference and flag missing evidence |
 
-Например, запрет перезаписывать исходные данные и более позднее разрешение
-пересобрать один производный отчет совместимы. После сокращения агент должен
-суметь пересобрать этот отчет и по-прежнему сохранить исходные данные.
+For example, protecting source data remains compatible with later permission to rebuild one derived report. After shortening, check both actions.
 
-Не меняй согласованную [идентичность](../IDENTITY.md), специальность или
-полномочия ради сокращения. Не закрывай задачи по давности. Сохраняй ID,
-статусы, отрицательные результаты и ссылки на доказательства. Не объединяй
-независимые эксперименты. Обнови тематические README и карту вместе с карточками.
-Поле `updated` датирует правку. У факта должна остаться собственная дата.
+Preserve [identity](../IDENTITY.md), specialty and authority. Never close work based on age. Keep IDs, statuses, negative results and evidence links. Keep independent experiments separate. Update section indexes and the map with cards. Preserve fact dates separately from the edit date in `updated`.
 
-## 4. Архивируй с проверкой восстановления
+## 4. Archive and test restoration
 
-Для снятого решения запиши дату, причину и замену в архиве (`../memory/archive/README.md`).
-Свяжи действующую карточку и историю в обе стороны. При переносе раздела
-проверь относительные ссылки из нового места. Убери лишнюю копию текста
-только после сверки всех уникальных условий с оригиналом.
+For retired decisions record date, reason and replacement in `memory/archive/README.md`. Link current cards and history both ways. Recheck relative links after moves. Verify every unique condition against the original before removing duplicate text.
 
-Для каждого сокращенного файла укажи в отчете исходный путь, источник снимка
-и SHA-256 **до** правок. Если до ревизии файл совпадал с версией в Git,
-укажи доступный commit и путь. Для остальных используй сохраненную локальную копию.
-Извлеки каждый оригинал в новый закрытый каталог и сравни хеш с записью.
-При расхождении останови перенос этой карточки и сохрани обе версии.
+For each shortened file report original path, snapshot source and SHA-256 **before editing**. Use a reachable Git commit and path only for files matching that revision. Otherwise use the private snapshot. Restore every original into a fresh private directory and compare hashes. Stop moving a card on mismatch and keep both versions.
 
-## 5. Проверь результат
+## 5. Verify
 
-1. Повтори команды из первого шага. Ориентиры проверяющего скрипта — 12 КиБ
-   на `AGENTS.md`, `IDENTITY.md` и `memory/MEMORY.md` вместе и 15 КиБ на файл
-   памяти. Разбери предупреждения, не сокращай важные условия ради порога.
-2. Проверь метаданные, прямые ссылки из индексов и путь к каждой активной
-   карточке без захода в архив. Вручную проверь измененные якоря, соответствие
-   ID и смысл ответов. Скрипт не проверяет якоря, внешние ресурсы и актуальность фактов.
-3. Повтори те же вопросы с теми же ограничениями поиска. Проверь отдельно
-   отмененное решение, исключение из правила, незакрытую задачу, горький урок,
-   поиск истории и пустой результат. Если пропало важное условие, верни его
-   в рабочую карточку и повтори проверку. Если потерю не удалось устранить,
-   откати только свои изменения в этой части и опиши причину.
-4. Сверь список измененных файлов и сохранность чужих правок. В Git проверь
-   `git diff --check`, отдельно индекс через `git diff --cached --check`
-   и новые файлы. Не выводи чувствительные строки. Не публикуй личную память
-   в репозитории шаблона.
-5. Обнови статус задачи и ссылку на отчет. Укажи покрытие, потери, исправления
-   и то, что проверить не удалось. Сокращение байтов само по себе не доказывает
-   улучшения ответов. Если правки не нужны, зафиксируй этот результат.
+1. Repeat step 1 measurements. The checker flags 12 KiB for AGENTS.md, IDENTITY.md and memory/MEMORY.md combined and 15 KiB per memory file. Investigate warnings while retaining essential conditions.
+2. Verify metadata, direct index links and reachability without the archive. Manually check changed anchors, IDs and meaning. The script cannot verify anchors, external resources or currency.
+3. Repeat the same questions with the same search limits. Test revocation, exceptions, open tasks, costly lessons, history and no matches separately. Restore any lost condition and retest. If unresolved, revert only your own affected edits and explain why.
+4. Check changed files and preservation of others’ edits. Review `git diff --check`, `git diff --cached --check` and new files. Keep sensitive lines out of output and personal memory out of the public template.
+5. Update status and report link. Include coverage, losses, corrections and unverified areas. Fewer bytes alone cannot prove better answers. Record a no-change outcome too.
