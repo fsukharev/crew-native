@@ -70,6 +70,8 @@ Address a specialist by name or role. For a focused session, open a role folder 
 
 ## From request to review
 
+Ask the CTO to use the [task brief](TASK-BRIEF.md) to turn a short request into a plan, carry decisions across sessions and report results.
+
 Suppose you choose **all 63 matching orders**. You can keep working with the CTO or agree on a plan and budget for separate sessions. Here is one possible handoff.
 
 ```mermaid
