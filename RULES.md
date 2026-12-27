@@ -70,6 +70,16 @@ Track blockers separately. The stage or dependency owner records cause, affected
 - E2 — notify the owner of schedule, quality or cross-task risks and actions taken.
 - E3 — have the designated contact request an owner decision with impact, evidence, options and recommendation. Pause the dependent step. Silence grants no permission.
 
+### When the owner is away
+
+This mode starts and ends only when the owner says so, for example “I’m leaving” and “I’m back”. Silence does not start it. Authority, budget, concurrency limits and acceptance rules stay the same. The designated contact from the [coordination table](#starting-decisions) collects questions for the owner.
+
+1. **Before the owner leaves.** Go through the plan for the absence and find steps that need the owner’s permission, decision or acceptance. [Check access](TASK-BRIEF.md#check-access-before-the-first-launch). Collect everything missing in one request with a recommendation. State what will continue and what will stop without an answer.
+2. **During the absence.** If a step is refused or needs the owner’s answer, stop that step. Do not work around the refusal through another tool, session or participant. Record the ID, step, reason, dependent work and decision needed. Continue independent work that is already authorized. If none remains, save the resume point and end your own background runs.
+3. **After the owner returns.** Give the owner one list of stopped steps. For each, state what it needs, what it delays and what you recommend. After the decision, check that the step is still needed in the current state before running it. A refused step never resumes by itself.
+
+Turn on automatic refusal of permission requests only when the owner asks for it. Restore the previous setting after the owner returns.
+
 ## Review and acceptance
 
 Assess independent review for each part and the combined result during planning. Require it for owner or project mandates, costly errors, security impact, data loss risk, significant architecture decisions, complex logic, substantial uncertainty, repeated material errors or potential integration incompatibility.
