@@ -50,6 +50,19 @@ budget:
 
 Judge by preservation of decisions and coverage of necessary questions. Fewer questions alone does not establish improvement.
 
+## Check access before the first launch
+
+Before the first launch, the planner checks that work will not stop on an access request. Run the checks in the environment where the work will run. A background process may have different permissions from an open session.
+
+| Check | How |
+| --- | --- |
+| Folders | Read each required directory. Test writing only where it is allowed, using a temporary file that you then remove |
+| Services | Confirm that sign-in works. Never print secrets or their values |
+| Permission mode | Identify planned actions that will trigger a request and who will answer it |
+| Resources | Remaining budget, available concurrency and power for long runs |
+
+Set a time limit for each check. If a check hangs, treat access as missing until shown otherwise. Include the gaps in the same request to the owner as the other open questions. These checks grant no new permissions. Repeat them before the owner leaves, following the [absence procedure](RULES.md#when-the-owner-is-away).
+
 ## First verified discrepancy
 
 Tell the designated owner contact immediately. The contact informs the owner in the current session **before requesting profiling and before the final report**. Give the expectation, observed result and comparison, impact on the conclusion, remaining uncertainty and next action. Log when, why and whether the notification was delivered. Use E2 for risk and E3 for a needed change to goals, permissions or constraints. Continue work within scope.
